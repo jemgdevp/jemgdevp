@@ -25,9 +25,9 @@ Escribo código pensando en quien lo tenga que leer dentro de seis meses.
 
 ### Stack
 
-- **Backend** — Laravel 13 · PHP 8.5 · PostgreSQL + pgvector · Valkey · Pest
-- **Frontend** — Vue 3 · Inertia · TypeScript · Tailwind 4 · Pinia + Pinia Colada · vee-validate + zod · TanStack Table · Vitest
-- **Infra** — Docker · Traefik · FrankenPHP + Octane · RustFS (S3) · Woodpecker CI · Linux (Arch)
+- **Backend** — Laravel · PHP · PostgreSQL + pgvector · Valkey · Pest
+- **Frontend** — React · Vue · Inertia · TypeScript · Tailwind · Pinia + Pinia Colada · vee-validate + zod · TanStack Table · Vitest
+- **Infra** — Docker · Traefik · RustFS (S3) · Woodpecker CI · Linux (Arch)
 - **También** — Rust · Go · Python · servidores MCP
 
 <p align="center"><sub>Español (nativo) · Inglés (técnico)</sub></p>
