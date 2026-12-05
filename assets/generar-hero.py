@@ -43,7 +43,6 @@ CAMPOS = [
     ("front", "Vue 3 · Inertia · TypeScript"),
     ("infra", "Docker · Traefik · FrankenPHP"),
     ("data", "PostgreSQL · pgvector · Valkey · RustFS"),
-    ("apps", "os · peer · pearl"),
     ("also", "Rust · Go · Python"),
 ]
 
@@ -132,13 +131,13 @@ def construir():
   <rect x="1" y="1" width="{ANCHO - 2}" height="{alto - 2}" rx="12"
         fill="{FONDO}" stroke="{BORDE}"/>
 
-  <text class="prompt" x="{LOGO_X}" y="58">~$ <tspan class="cmd">neofetch</tspan></text>
+  <text class="prompt" x="{LOGO_X}" y="58">~$ <tspan class="cmd">fastfetch</tspan></text>
 
   <g>
     {rects}
   </g>
 
-  <text class="host" x="{COL_X}" y="120">jemg@jemg.dev</text>
+  <text class="host" x="{COL_X}" y="120">jemg@server.jemg.dev</text>
   <line class="regla" x1="{COL_X}" y1="136" x2="{ANCHO - 48}" y2="136"/>
 
   <g>
