@@ -17,8 +17,10 @@ versión del kernel). Lo que fastfetch entrega en crudo nunca se guarda.
     python3 assets/generar-hero.py --probar
 """
 
+import getpass
 import json
 import re
+import socket
 import subprocess
 import sys
 from collections.abc import Callable
@@ -121,6 +123,40 @@ def resumir(limpio: dict[str, Campos]) -> dict[str, str]:
     }
 
 
+# Lo que una tarjeta pública no lleva, descrito por su forma y nunca por su valor:
+# este archivo también es público, y una lista de «mis datos» los publicaría.
+FORMAS_PRIVADAS: dict[str, str] = {
+    "correo": r"[\w.+-]+@[\w-]+\.[a-z]{2,}",
+    "carpeta personal": r"(?:/home/|/Users/|[A-Z]:\\Users\\)[\w.-]+",
+    "dominio": r"\b[a-z0-9-]+\.(?:dev|com|net|org|io|co|me|app)\b",
+    "dirección IP": r"\b(?:\d{1,3}\.){3}\d{1,3}\b",
+}
+ESPACIO_SVG = 'xmlns="http://www.w3.org/2000/svg"'
+
+
+def fugas(texto: str) -> list[str]:
+    """Lo que en el texto tiene forma de dato personal, como «forma: hallazgo»."""
+    limpio = texto.replace(ESPACIO_SVG, "")
+    return [
+        f"{forma}: {hallazgo}"
+        for forma, patron in FORMAS_PRIVADAS.items()
+        for hallazgo in re.findall(patron, limpio, flags=re.IGNORECASE)
+    ]
+
+
+def delatan(lineas: dict[str, str]) -> list[str]:
+    """Etiquetas cuyo valor nombra a este equipo, a su usuario o su carpeta personal.
+
+    Las señas se leen del sistema al correr, así que no quedan escritas en ningún lado.
+    """
+    senas = [socket.gethostname(), getpass.getuser(), str(Path.home())]
+    return [
+        etiqueta
+        for etiqueta, valor in lineas.items()
+        if any(sena and sena.lower() in valor.lower() for sena in senas)
+    ]
+
+
 def capturar() -> dict[str, str]:
     """Corre fastfetch y devuelve las líneas publicables; el JSON crudo no sale de la memoria."""
     salida = subprocess.run(
@@ -129,7 +165,10 @@ def capturar() -> dict[str, str]:
         text=True,
         check=True,
     ).stdout
-    return resumir(recortar(json.loads(salida)))
+    lineas = resumir(recortar(json.loads(salida)))
+    if problemas := [*delatan(lineas), *fugas(json.dumps(lineas, ensure_ascii=False))]:
+        raise SystemExit(f"no se guarda la captura, delata al equipo: {problemas}")
+    return lineas
 
 
 def leer_campos() -> list[tuple[str, str]]:
@@ -143,6 +182,8 @@ COL_X = 300  # columna derecha: etiquetas
 PUNTOS_X1, PUNTOS_X2 = 366, 392  # tramo de la línea punteada
 VALOR_X = 404
 HOST_Y = 120
+# La cabecera es el usuario público del perfil, no el de la máquina ni su nombre de red.
+CABECERA = "jemgdevp@github"
 CAMPO_Y0, CAMPO_PASO = 176, 28
 
 
@@ -193,8 +234,8 @@ def construir() -> str:
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ANCHO} {alto}"
      width="{ANCHO}" height="{alto}" role="img"
      aria-labelledby="titulo descripcion">
-  <title id="titulo">jemg@jemg.dev</title>
-  <desc id="descripcion">Tarjeta de terminal con el stack de Juan Esteban Manrique Giraldo:
+  <title id="titulo">{CABECERA}</title>
+  <desc id="descripcion">Tarjeta de terminal con el sistema y el stack de trabajo:
     {resumen}.</desc>
   <style>
     text {{ font-family: {MONO}; }}
@@ -227,7 +268,7 @@ def construir() -> str:
     {rects}
   </g>
 
-  <text class="host" x="{COL_X}" y="120">jemg@server.jemg.dev</text>
+  <text class="host" x="{COL_X}" y="{HOST_Y}">{CABECERA}</text>
   <line class="regla" x1="{COL_X}" y1="136" x2="{ANCHO - 48}" y2="136"/>
 
   <g>
@@ -289,10 +330,33 @@ def probar_lista_blanca() -> None:
     )
 
 
+def probar_privacidad(svg: str) -> None:
+    """Ni la tarjeta ni la captura llevan nada con forma de dato personal."""
+    # Control negativo: cada forma tiene que saltar con un ejemplo inventado.
+    cebos = {
+        "correo": "escríbele a alguien@ejemplo.com",
+        "carpeta personal": "vive en /home/alguien/proyectos",
+        "dominio": "más en ejemplo.dev",
+        "dirección IP": "el servidor es 10.0.0.7",
+    }
+    exigir_vacia(
+        [forma for forma, cebo in cebos.items() if not fugas(cebo)],
+        "formas que no detectan su cebo",
+    )
+    exigir_vacia(sorted(set(FORMAS_PRIVADAS) - set(cebos)), "formas sin cebo")
+    exigir_vacia(fugas(svg), "la tarjeta delata")
+    sistema: dict[str, str] = json.loads(CAPTURA.read_text(encoding="utf-8"))
+    exigir_vacia(fugas(json.dumps(sistema, ensure_ascii=False)), "la captura delata")
+    # El mismo par para las señas del equipo: una línea que lo nombra DEBE saltar.
+    assert delatan({"cebo": f"corre en {socket.gethostname()}"}) == ["cebo"]
+    exigir_vacia(delatan(sistema), "la captura nombra a este equipo")
+
+
 def probar() -> None:
     """Comprobaciones mínimas: lo que rompería el SVG en GitHub."""
     probar_lista_blanca()
     svg = construir()
+    probar_privacidad(svg)
     assert "<script" not in svg, "GitHub descarta los SVG con script"
     assert "@import" not in svg and "https://" not in svg.replace(
         'xmlns="http://www.w3.org/2000/svg"', ""

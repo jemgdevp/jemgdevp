@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 594"
      width="900" height="594" role="img"
      aria-labelledby="titulo descripcion">
-  <title id="titulo">jemg@jemg.dev</title>
-  <desc id="descripcion">Tarjeta de terminal con el stack de Juan Esteban Manrique Giraldo:
+  <title id="titulo">jemgdevp@github</title>
+  <desc id="descripcion">Tarjeta de terminal con el sistema y el stack de trabajo:
     os: Omarchy · Arch Linux, kernel: Linux 7.3 · x86_64, wm: Hyprland · Wayland, shell: bash, editor: zed, pkgs: ~2000 paquetes, cpu: AMD Ryzen 3 5300U · 8 hilos, mem: 29 GiB, back: Laravel · PHP · Pest, front: React · Vue · Inertia · TypeScript, mobile: React Native, data: PostgreSQL · Valkey, also: Rust · Python · Docker.</desc>
   <style>
     text { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; }
@@ -99,7 +99,7 @@
     <rect class="px" x="246" y="338" width="8" height="8" rx="1" style="animation-delay:0.50s"/>
   </g>
 
-  <text class="host" x="300" y="120">jemg@server.jemg.dev</text>
+  <text class="host" x="300" y="120">jemgdevp@github</text>
   <line class="regla" x1="300" y1="136" x2="852" y2="136"/>
 
   <g>
