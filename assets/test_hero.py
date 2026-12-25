@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Pruebas de generar-hero.py: lo que rompería la tarjeta en GitHub o delataría al equipo.
+
+Viven aparte para que el generador sea solo el generador. Cada comprobación
+lleva su control negativo: un caso inventado que DEBE fallar junto al real que
+DEBE pasar, porque una prueba que nunca se vio en rojo no demuestra nada.
+
+    python3 assets/test_hero.py
+"""
+
+import importlib.util
+import json
+import socket
+import sys
+import unittest
+from pathlib import Path
+from types import ModuleType
+from xml.etree import ElementTree
+
+GENERADOR = Path(__file__).parent / "generar-hero.py"
+MOVIL = 340  # ancho útil de un README en un teléfono
+LETRA_MINIMA = 10  # px reales por debajo de los cuales ya no se lee
+ESPACIO = "http://www.w3.org/2000/svg"
+
+
+def cargar_generador() -> ModuleType:
+    """El generador lleva guion en el nombre (es un comando): se carga por ruta."""
+    spec = importlib.util.spec_from_file_location("generar_hero", GENERADOR)
+    assert spec and spec.loader, "no se encontró generar-hero.py"
+    sys.dont_write_bytecode = True  # cargar por ruta dejaría un __pycache__ en assets/
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+hero = cargar_generador()
+SISTEMA: dict[str, str] = json.loads(hero.CAPTURA.read_text(encoding="utf-8"))
+
+
+def letra_en_movil(letra: float, ancho: int) -> float:
+    """Alto real de la letra cuando la tarjeta se encoge al ancho de un teléfono."""
+    return letra * MOVIL / ancho
+
+
+def desbordes(cajas: list[tuple[str, list[tuple[str, str]]]]) -> list[str]:
+    """Textos que no caben en su sitio, medidos con el avance más ancho."""
+    filas = [fila for _, grupo in cajas for fila in grupo]
+    fin_etiqueta = hero.PUNTOS_X1 - 4
+    fin_valor = hero.ANCHO - hero.MARGEN - hero.RELLENO
+    fin_columna = hero.ANCHO - hero.LOGO_X
+
+    def llega(x: int, texto: str) -> float:
+        return x + len(texto) * hero.AVANCE
+
+    return [
+        *(
+            f"etiqueta {e}"
+            for e, _ in filas
+            if llega(hero.ETIQUETA_X, e) > fin_etiqueta
+        ),
+        *(f"valor de {e}" for e, v in filas if llega(hero.VALOR_X, v) > fin_valor),
+        *(t for t in (hero.CABECERA, hero.LEMA) if llega(hero.COL_X, t) > fin_columna),
+    ]
+
+
+class ListaBlanca(unittest.TestCase):
+    def test_de_fastfetch_solo_pasan_los_campos_permitidos(self) -> None:
+        cebos = ["equipo-falso", "alguien", "2024"]
+        crudo = [
+            {
+                "type": "Title",
+                "result": {
+                    "hostName": "equipo-falso",
+                    "homeDir": "/home/alguien/",
+                    "userShell": "/usr/bin/fish",
+                },
+            },
+            {"type": "Disk", "result": {"mountFrom": "/dev/equipo-falso"}},
+            {
+                "type": "Editor",
+                "result": {"name": "vim", "path": "/home/alguien/bin/vim"},
+            },
+            {
+                "type": "Kernel",
+                "result": {
+                    "name": "Linux",
+                    "release": "6.1.7-2-x",
+                    "architecture": "x86_64",
+                    "version": "#1 SMP Mon, 01 Jan 2024",
+                },
+            },
+        ]
+        # Control: los cebos están en la entrada; si no, el filtro no demostraría nada.
+        self.assertEqual([c for c in cebos if c not in json.dumps(crudo)], [])
+        limpio = hero.recortar(crudo)
+        self.assertEqual([c for c in cebos if c in json.dumps(limpio)], [])
+        self.assertEqual(
+            hero.resumir(limpio),
+            {"kernel": "Linux 6.1 · x86_64", "shell": "fish", "editor": "vim"},
+        )
+
+    def test_la_captura_versionada_solo_trae_lo_que_el_generador_escribe(self) -> None:
+        self.assertTrue(SISTEMA, "la captura está vacía")
+        self.assertEqual([e for e in SISTEMA if e not in hero.LINEAS], [])
+
+    def test_la_captura_no_se_describe_a_si_misma(self) -> None:
+        # Ya pasó: fastfetch toma por shell al proceso que lo lanza, o sea, al generador.
+        propio = GENERADOR.stem
+        self.assertEqual([e for e, v in SISTEMA.items() if propio in v], [])
+
+
+class Privacidad(unittest.TestCase):
+    def test_cada_forma_privada_detecta_su_cebo(self) -> None:
+        cebos = {
+            "correo": "escríbele a alguien@ejemplo.com",
+            "carpeta personal": "vive en /home/alguien/proyectos",
+            "dominio": "más en ejemplo.dev",
+            "dirección IP": "el servidor es 10.0.0.7",
+        }
+        self.assertEqual(sorted(cebos), sorted(hero.FORMAS_PRIVADAS), "formas sin cebo")
+        self.assertEqual([f for f, cebo in cebos.items() if not hero.fugas(cebo)], [])
+
+    def test_ni_la_tarjeta_ni_la_captura_llevan_datos_personales(self) -> None:
+        self.assertEqual(hero.fugas(hero.construir()), [])
+        self.assertEqual(hero.fugas(json.dumps(SISTEMA, ensure_ascii=False)), [])
+
+    def test_la_captura_no_nombra_a_este_equipo(self) -> None:
+        # El par: una línea que nombra al equipo DEBE saltar; la captura real, no.
+        cebo = {"cebo": f"corre en {socket.gethostname()}"}
+        self.assertEqual(hero.delatan(cebo), ["cebo"])
+        self.assertEqual(hero.delatan(SISTEMA), [])
+
+
+class Composicion(unittest.TestCase):
+    def setUp(self) -> None:
+        self.cajas = hero.leer_cajas()
+        self.svg = hero.construir(self.cajas)
+        self.filas = [fila for _, grupo in self.cajas for fila in grupo]
+
+    def test_es_xml_valido_aunque_un_valor_traiga_marcado(self) -> None:
+        ElementTree.fromstring(self.svg)
+        # Ida y vuelta: sin escapar, el SVG no abre; escapado, el texto vuelve intacto.
+        raro = hero.construir([("x", [("a", "<b> & c")])])
+        raiz = ElementTree.fromstring(raro)
+        textos = [texto.text for texto in raiz.iter(f"{{{ESPACIO}}}text")]
+        self.assertIn("<b> & c", textos)
+
+    def test_la_letra_se_lee_en_un_telefono(self) -> None:
+        # Control negativo: la geometría anterior (16 px a 900 de ancho) no se leía.
+        self.assertLess(letra_en_movil(16, 900), LETRA_MINIMA)
+        self.assertGreaterEqual(letra_en_movil(hero.LETRA, hero.ANCHO), LETRA_MINIMA)
+
+    def test_ningun_texto_se_sale_de_su_sitio(self) -> None:
+        larga = [("x", [("etiquetalarga", "v" * 60)])]
+        self.assertEqual(
+            desbordes(larga), ["etiqueta etiquetalarga", "valor de etiquetalarga"]
+        )
+        self.assertEqual(desbordes(self.cajas), [])
+
+    def test_todas_las_etiquetas_llegan_a_la_tarjeta(self) -> None:
+        self.assertTrue(self.filas, "la tarjeta no tiene campos")
+        self.assertEqual(
+            [e for e, _ in self.filas if f">{e}</text>" not in self.svg], []
+        )
+
+    def test_el_logotipo_pinta_un_rect_por_pixel_encendido(self) -> None:
+        encendidos = sum(
+            fila.count("1") for letra in "JEMG" for fila in hero.LETRAS[letra]
+        )
+        self.assertEqual(self.svg.count('class="px"'), encendidos)
+        with self.assertRaises(KeyError):  # una letra sin mapa revienta, no se calla
+            hero.logo("Z")
+
+    def test_github_no_tiene_nada_que_descartar(self) -> None:
+        self.assertNotIn("<script", self.svg)  # GitHub descarta los SVG con script
+        self.assertNotIn("@import", self.svg)
+        self.assertNotIn("https://", self.svg)  # su proxy no sigue recursos remotos
+
+    def test_la_tarjeta_no_depende_de_la_animacion(self) -> None:
+        self.assertIn("prefers-reduced-motion", self.svg)
+        # Un renderizador que ignore las animaciones CSS debe ver la tarjeta completa.
+        for regla in (".px", ".linea"):
+            cuerpo = self.svg.split(regla + " {")[1].split("}")[0]
+            self.assertNotIn("opacity: 0", cuerpo, regla)
+
+
+if __name__ == "__main__":
+    unittest.main()

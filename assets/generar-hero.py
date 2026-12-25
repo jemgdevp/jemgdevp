@@ -19,7 +19,7 @@ versión del kernel). Lo que fastfetch entrega en crudo nunca se guarda.
 
     python3 assets/generar-hero.py --capturar   # refresca sistema.json (pide fastfetch)
     python3 assets/generar-hero.py              # escribe hero.svg
-    python3 assets/generar-hero.py --probar
+    python3 assets/test_hero.py                 # las pruebas, con su control negativo
 """
 
 import getpass
@@ -31,7 +31,6 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
-from xml.etree import ElementTree
 from xml.sax.saxutils import escape
 
 AQUI = Path(__file__).parent
@@ -204,8 +203,6 @@ VALOR_X = 124
 LOGO_X, LOGO_Y = 24, 84
 COL_X = 250  # columna a la derecha del logotipo
 CAJAS_Y = 176
-MOVIL = 340  # ancho útil de un README en un teléfono
-LETRA_MINIMA = 10  # px reales por debajo de los cuales ya no se lee
 
 # La cabecera es el usuario público del perfil, no el de la máquina ni su nombre de red.
 CABECERA = "jemgdevp@github"
@@ -341,153 +338,8 @@ def construir(cajas: Cajas | None = None) -> str:
 """
 
 
-def letra_en_movil(letra: float, ancho: int) -> float:
-    """Alto real de la letra cuando la tarjeta se encoge al ancho de un teléfono."""
-    return letra * MOVIL / ancho
-
-
-def desbordes(cajas: Cajas) -> list[str]:
-    """Textos que no caben en su sitio, medidos con el avance más ancho."""
-    filas = [fila for _, grupo in cajas for fila in grupo]
-    tope = ANCHO - MARGEN - RELLENO
-    return [
-        *(
-            f"etiqueta {e}"
-            for e, _ in filas
-            if ETIQUETA_X + len(e) * AVANCE > PUNTOS_X1 - 4
-        ),
-        *(f"valor de {e}" for e, v in filas if VALOR_X + len(v) * AVANCE > tope),
-        *(t for t in (CABECERA, LEMA) if COL_X + len(t) * AVANCE > ANCHO - LOGO_X),
-    ]
-
-
-def exigir_vacia(hallazgos: list[str], que: str) -> None:
-    """Afirma sobre la lista y no sobre el conteo: el fallo dice cuáles."""
-    assert not hallazgos, f"{que}: {hallazgos}"
-
-
-def probar_lista_blanca() -> None:
-    """De una salida inventada de fastfetch solo pasan los campos permitidos."""
-    cebos = ["equipo-falso", "alguien", "2024"]
-    titulo = {
-        "hostName": "equipo-falso",
-        "homeDir": "/home/alguien/",
-        "userShell": "/usr/bin/fish",
-    }
-    kernel = {
-        "name": "Linux",
-        "release": "6.1.7-2-x",
-        "architecture": "x86_64",
-        "version": "#1 SMP Mon, 01 Jan 2024",
-    }
-    crudo: list[Campos] = [
-        {"type": "Title", "result": titulo},
-        {"type": "Disk", "result": {"mountFrom": "/dev/equipo-falso"}},
-        {"type": "Editor", "result": {"name": "vim", "path": "/home/alguien/bin/vim"}},
-        {"type": "Kernel", "result": kernel},
-    ]
-    # Control: los cebos están en la entrada; si no, el filtro no demostraría nada.
-    exigir_vacia(
-        [c for c in cebos if c not in json.dumps(crudo)], "la entrada perdió un cebo"
-    )
-    limpio = recortar(crudo)
-    exigir_vacia(
-        [c for c in cebos if c in json.dumps(limpio)], "pasó un campo fuera de la lista"
-    )
-    esperado = {"kernel": "Linux 6.1 · x86_64", "shell": "fish", "editor": "vim"}
-    assert resumir(limpio) == esperado, resumir(limpio)
-    sistema = json.loads(CAPTURA.read_text(encoding="utf-8"))
-    assert sistema, "la captura está vacía"
-    exigir_vacia([e for e in sistema if e not in LINEAS], "etiquetas que nadie escribe")
-    # Ya pasó: fastfetch toma por shell al proceso que lo lanza, o sea, a este script.
-    propio = Path(__file__).stem
-    exigir_vacia(
-        [e for e, v in sistema.items() if propio in v],
-        "la captura se describe a sí misma",
-    )
-
-
-def probar_privacidad(svg: str) -> None:
-    """Ni la tarjeta ni la captura llevan nada con forma de dato personal."""
-    # Control negativo: cada forma tiene que saltar con un ejemplo inventado.
-    cebos = {
-        "correo": "escríbele a alguien@ejemplo.com",
-        "carpeta personal": "vive en /home/alguien/proyectos",
-        "dominio": "más en ejemplo.dev",
-        "dirección IP": "el servidor es 10.0.0.7",
-    }
-    exigir_vacia(
-        [forma for forma, cebo in cebos.items() if not fugas(cebo)],
-        "formas que no detectan su cebo",
-    )
-    exigir_vacia(sorted(set(FORMAS_PRIVADAS) - set(cebos)), "formas sin cebo")
-    exigir_vacia(fugas(svg), "la tarjeta delata")
-    sistema: dict[str, str] = json.loads(CAPTURA.read_text(encoding="utf-8"))
-    exigir_vacia(fugas(json.dumps(sistema, ensure_ascii=False)), "la captura delata")
-    # El mismo par para las señas del equipo: una línea que lo nombra DEBE saltar.
-    assert delatan({"cebo": f"corre en {socket.gethostname()}"}) == ["cebo"]
-    exigir_vacia(delatan(sistema), "la captura nombra a este equipo")
-
-
-def probar_composicion(svg: str, cajas: Cajas) -> None:
-    """La tarjeta es XML válido, se lee en un teléfono y nada se sale de su caja."""
-    ElementTree.fromstring(svg)
-    # Un valor con signos de marcado se escapa; sin escapar, el SVG no abriría.
-    raro = construir([("x", [("a", "<b> & c")])])
-    assert "&lt;b&gt; &amp; c" in raro, "el valor llegó sin escapar"
-    ElementTree.fromstring(raro)
-    # Control negativo: la geometría anterior (16 px a 900 de ancho) no se leía.
-    assert letra_en_movil(16, 900) < LETRA_MINIMA, "el control dejó de fallar"
-    assert letra_en_movil(LETRA, ANCHO) >= LETRA_MINIMA, (
-        "la letra no se lee en un teléfono"
-    )
-    larga: Cajas = [("x", [("etiquetalarga", "v" * 60)])]
-    assert desbordes(larga) == ["etiqueta etiquetalarga", "valor de etiquetalarga"]
-    exigir_vacia(desbordes(cajas), "textos que se salen de su sitio")
-
-
-def probar() -> None:
-    """Comprobaciones mínimas: lo que rompería el SVG en GitHub."""
-    probar_lista_blanca()
-    cajas = leer_cajas()
-    svg = construir(cajas)
-    probar_privacidad(svg)
-    probar_composicion(svg, cajas)
-    assert "<script" not in svg, "GitHub descarta los SVG con script"
-    assert "@import" not in svg and "https://" not in svg, (
-        "sin recursos remotos: el proxy de GitHub no los sigue"
-    )
-    encendidos = sum(fila.count("1") for letra in "JEMG" for fila in LETRAS[letra])
-    assert svg.count('class="px"') == encendidos, "un rect por píxel encendido"
-    filas = [fila for _, grupo in cajas for fila in grupo]
-    assert filas, "la tarjeta no tiene campos"
-    exigir_vacia(
-        [e for e, _ in filas if f">{e}</text>" not in svg],
-        "etiquetas que no llegaron al SVG",
-    )
-    assert "prefers-reduced-motion" in svg, "la animación debe poder apagarse"
-    # El contenido no puede depender de que la animación corra: un renderizador
-    # que ignore las animaciones CSS dejaría la tarjeta en blanco.
-    for regla in (".px", ".linea"):
-        cuerpo = svg.split(regla + " {")[1].split("}")[0]
-        assert "opacity: 0" not in cuerpo, f"{regla} se esconde sin animación"
-    # Control negativo: una letra sin definir tiene que reventar, no pasar en silencio.
-    try:
-        LETRAS["Z"]
-    except KeyError:
-        pass
-    else:
-        raise AssertionError("LETRAS['Z'] no debería existir")
-    print(
-        f"ok — {len(svg)} bytes, {encendidos} píxeles, {len(filas)} campos,"
-        f" letra de {letra_en_movil(LETRA, ANCHO):.1f} px en un teléfono"
-    )
-
-
 if __name__ == "__main__":
-    if "--probar" in sys.argv:
-        probar()
-    elif "--capturar" in sys.argv:
+    if "--capturar" in sys.argv:
         CAPTURA.write_text(
             json.dumps(capturar(), ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
