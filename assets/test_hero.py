@@ -143,6 +143,12 @@ class Privacidad(unittest.TestCase):
         self.assertEqual(hero.fugas(hero.construir()), [])
         self.assertEqual(hero.fugas(json.dumps(SISTEMA, ensure_ascii=False)), [])
 
+    def test_el_readme_tampoco(self) -> None:
+        # El README se escribe a mano: es donde más fácil vuelve a colarse un contacto.
+        readme = (GENERADOR.parent.parent / "README.md").read_text(encoding="utf-8")
+        self.assertIn("assets/hero.svg", readme, "no es el README del perfil")
+        self.assertEqual(hero.fugas(readme), [])
+
     def test_la_captura_no_nombra_a_este_equipo(self) -> None:
         # El par: una línea que nombra al equipo DEBE saltar; la captura real, no.
         cebo = {"cebo": f"corre en {socket.gethostname()}"}
