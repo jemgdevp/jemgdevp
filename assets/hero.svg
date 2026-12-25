@@ -12,14 +12,14 @@
     .linea { animation: aparecer .3s ease-out both; }
     .et { fill: #4d9fd6; }
     .vl { fill: #c8d1dc; }
-    .ti { fill: #5c6773; }
-    .pt { stroke: #5c6773; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 0 6; }
+    .ti { fill: #7d8896; }
+    .pt { stroke: #7d8896; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 0 6; }
     .prompt { fill: #7ec699; }
     .host { fill: #4d9fd6; font-weight: 600; }
-    .caja { fill: none; stroke: #1c222c; }
+    .caja { fill: none; stroke: #2a3340; }
     .tapa { fill: #0b0e14; }
-    .bt { fill: #1c222c; }
-    .regla { stroke: #1c222c; stroke-width: 1; }
+    .bt { fill: #2a3340; }
+    .regla { stroke: #2a3340; stroke-width: 1; }
     .cursor { fill: #7ec699; animation: latir 1.06s steps(1) infinite; }
     @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
     @keyframes latir { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
@@ -30,7 +30,7 @@
   </style>
 
   <rect x="1" y="1" width="458" height="596" rx="12"
-        fill="#0b0e14" stroke="#1c222c"/>
+        fill="#0b0e14" stroke="#2a3340"/>
   <circle class="bt" cx="24" cy="21" r="5"/><circle class="bt" cx="40" cy="21" r="5"/><circle class="bt" cx="56" cy="21" r="5"/>
   <line class="regla" x1="1" y1="40" x2="459" y2="40"/>
 

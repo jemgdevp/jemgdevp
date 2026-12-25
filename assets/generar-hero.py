@@ -36,9 +36,12 @@ from xml.sax.saxutils import escape
 AQUI = Path(__file__).parent
 CAPTURA = AQUI / "sistema.json"
 
+# Toda la letra cumple AA (4,5:1) sobre el fondo; lo mide test_hero.py. Los bordes
+# y los puntos son adorno y no llevan ese mínimo: un borde a 3:1 pesaría más que
+# el texto que encierra.
 FONDO = "#0b0e14"
-BORDE = "#1c222c"
-TENUE = "#5c6773"
+BORDE = "#2a3340"
+TENUE = "#7d8896"
 TEXTO = "#c8d1dc"
 ACENTO = "#4d9fd6"
 VERDE = "#7ec699"

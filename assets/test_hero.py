@@ -10,6 +10,7 @@ DEBE pasar, porque una prueba que nunca se vio en rojo no demuestra nada.
 
 import importlib.util
 import json
+import re
 import socket
 import sys
 import unittest
@@ -21,6 +22,7 @@ GENERADOR = Path(__file__).parent / "generar-hero.py"
 MOVIL = 340  # ancho útil de un README en un teléfono
 LETRA_MINIMA = 10  # px reales por debajo de los cuales ya no se lee
 ESPACIO = "http://www.w3.org/2000/svg"
+AA = 4.5  # razón mínima de WCAG 2.x para texto de tamaño normal
 
 
 def cargar_generador() -> ModuleType:
@@ -61,6 +63,23 @@ def desbordes(cajas: list[tuple[str, list[tuple[str, str]]]]) -> list[str]:
         *(f"valor de {e}" for e, v in filas if llega(hero.VALOR_X, v) > fin_valor),
         *(t for t in (hero.CABECERA, hero.LEMA) if llega(hero.COL_X, t) > fin_columna),
     ]
+
+
+def luminancia(color: str) -> float:
+    """Luminancia relativa de WCAG, de 0 (negro) a 1 (blanco), con sRGB linealizado."""
+
+    def lineal(canal: int) -> float:
+        c = canal / 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (int(color[i : i + 2], 16) for i in (1, 3, 5))
+    return 0.2126 * lineal(r) + 0.7152 * lineal(g) + 0.0722 * lineal(b)
+
+
+def razon(a: str, b: str) -> float:
+    """Razón de contraste entre dos colores, de 1 (iguales) a 21 (negro y blanco)."""
+    clara, oscura = sorted((luminancia(a), luminancia(b)), reverse=True)
+    return (clara + 0.05) / (oscura + 0.05)
 
 
 class ListaBlanca(unittest.TestCase):
@@ -182,6 +201,30 @@ class Composicion(unittest.TestCase):
         for regla in (".px", ".linea"):
             cuerpo = self.svg.split(regla + " {")[1].split("}")[0]
             self.assertNotIn("opacity: 0", cuerpo, regla)
+
+
+class Contraste(unittest.TestCase):
+    def test_la_formula_da_los_extremos_conocidos(self) -> None:
+        self.assertAlmostEqual(razon("#ffffff", "#000000"), 21)
+        self.assertAlmostEqual(razon("#777777", "#777777"), 1)
+
+    def test_todo_color_de_letra_cumple_aa_sobre_el_fondo(self) -> None:
+        # Los colores se leen de la tarjeta generada, no de una lista que se desfase:
+        # cada clase que viste un texto tiene que traer su color, y ese color, leerse.
+        svg = hero.construir()
+        letras = (f"{{{ESPACIO}}}text", f"{{{ESPACIO}}}tspan")
+        raiz = ElementTree.fromstring(svg)
+        clases = sorted({el.get("class", "") for el in raiz.iter() if el.tag in letras})
+        self.assertTrue(clases, "no se encontró ningún texto")
+        flojos = []
+        for clase in clases:
+            regla = re.search(rf"\.{clase} {{ fill: (#[0-9a-f]{{6}});", svg)
+            medida = razon(regla[1], hero.FONDO) if regla else 0.0
+            if medida < AA:
+                flojos.append(f".{clase} {medida:.2f}:1")
+        # Control negativo: el gris con que nacieron los títulos no llegaba.
+        self.assertLess(razon("#5c6773", hero.FONDO), AA)
+        self.assertEqual(flojos, [])
 
 
 if __name__ == "__main__":
