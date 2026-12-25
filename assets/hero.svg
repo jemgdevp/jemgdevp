@@ -1,21 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 594"
-     width="900" height="594" role="img"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 598"
+     width="460" height="598" role="img"
      aria-labelledby="titulo descripcion">
   <title id="titulo">jemgdevp@github</title>
-  <desc id="descripcion">Tarjeta de terminal con el sistema y el stack de trabajo:
-    os: Omarchy · Arch Linux, kernel: Linux 7.3 · x86_64, wm: Hyprland · Wayland, shell: bash, editor: zed, pkgs: ~2000 paquetes, cpu: AMD Ryzen 3 5300U · 8 hilos, mem: 29 GiB, back: Laravel · PHP · Pest, front: React · Vue · Inertia · TypeScript, mobile: React Native, data: PostgreSQL · Valkey, also: Rust · Python · Docker.</desc>
+  <desc id="descripcion">Tarjeta de terminal con la salida de fastfetch y el stack de
+    trabajo. hardware: cpu AMD Ryzen 3 5300U · 8 hilos, mem 29 GiB; software: os Omarchy · Arch Linux, kernel Linux 7.3 · x86_64, wm Hyprland · Wayland, shell bash, editor zed, pkgs ~2000 paquetes; stack: back Laravel · PHP · Pest, front React · Inertia · TypeScript, data PostgreSQL · Valkey, also Rust · Python · React Native.</desc>
   <style>
-    text { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; }
+    text { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 15px; }
     /* Sin `opacity: 0` de base a propósito: un renderizador que ignore las
        animaciones CSS debe ver la tarjeta completa, no una vacía. */
     .px { fill: #c8d1dc; animation: aparecer .28s ease-out both; }
     .linea { animation: aparecer .3s ease-out both; }
-    .et { fill: #4d9fd6; font-size: 16px; }
-    .vl { fill: #c8d1dc; font-size: 16px; }
+    .et { fill: #4d9fd6; }
+    .vl { fill: #c8d1dc; }
+    .ti { fill: #5c6773; }
     .pt { stroke: #5c6773; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 0 6; }
-    .prompt { fill: #7ec699; font-size: 15px; }
-    .cmd { fill: #5c6773; font-size: 15px; }
-    .host { fill: #4d9fd6; font-size: 17px; font-weight: 600; }
+    .prompt { fill: #7ec699; }
+    .host { fill: #4d9fd6; font-weight: 600; }
+    .caja { fill: none; stroke: #1c222c; }
+    .tapa { fill: #0b0e14; }
+    .bt { fill: #1c222c; }
     .regla { stroke: #1c222c; stroke-width: 1; }
     .cursor { fill: #7ec699; animation: latir 1.06s steps(1) infinite; }
     @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
@@ -26,97 +29,110 @@
     }
   </style>
 
-  <rect x="1" y="1" width="898" height="592" rx="12"
+  <rect x="1" y="1" width="458" height="596" rx="12"
         fill="#0b0e14" stroke="#1c222c"/>
+  <circle class="bt" cx="24" cy="21" r="5"/><circle class="bt" cx="40" cy="21" r="5"/><circle class="bt" cx="56" cy="21" r="5"/>
+  <line class="regla" x1="1" y1="40" x2="459" y2="40"/>
 
-  <text class="prompt" x="48" y="58">~$ <tspan class="cmd">fastfetch</tspan></text>
-
-  <g>
-    <rect class="px" x="66" y="284" width="8" height="8" rx="1" style="animation-delay:0.04s"/>
-    <rect class="px" x="75" y="284" width="8" height="8" rx="1" style="animation-delay:0.06s"/>
-    <rect class="px" x="84" y="284" width="8" height="8" rx="1" style="animation-delay:0.08s"/>
-    <rect class="px" x="75" y="293" width="8" height="8" rx="1" style="animation-delay:0.08s"/>
-    <rect class="px" x="75" y="302" width="8" height="8" rx="1" style="animation-delay:0.10s"/>
-    <rect class="px" x="75" y="311" width="8" height="8" rx="1" style="animation-delay:0.12s"/>
-    <rect class="px" x="75" y="320" width="8" height="8" rx="1" style="animation-delay:0.14s"/>
-    <rect class="px" x="48" y="329" width="8" height="8" rx="1" style="animation-delay:0.10s"/>
-    <rect class="px" x="75" y="329" width="8" height="8" rx="1" style="animation-delay:0.16s"/>
-    <rect class="px" x="57" y="338" width="8" height="8" rx="1" style="animation-delay:0.14s"/>
-    <rect class="px" x="66" y="338" width="8" height="8" rx="1" style="animation-delay:0.16s"/>
-    <rect class="px" x="102" y="284" width="8" height="8" rx="1" style="animation-delay:0.10s"/>
-    <rect class="px" x="111" y="284" width="8" height="8" rx="1" style="animation-delay:0.12s"/>
-    <rect class="px" x="120" y="284" width="8" height="8" rx="1" style="animation-delay:0.14s"/>
-    <rect class="px" x="129" y="284" width="8" height="8" rx="1" style="animation-delay:0.16s"/>
-    <rect class="px" x="138" y="284" width="8" height="8" rx="1" style="animation-delay:0.18s"/>
-    <rect class="px" x="102" y="293" width="8" height="8" rx="1" style="animation-delay:0.12s"/>
-    <rect class="px" x="102" y="302" width="8" height="8" rx="1" style="animation-delay:0.14s"/>
-    <rect class="px" x="102" y="311" width="8" height="8" rx="1" style="animation-delay:0.16s"/>
-    <rect class="px" x="111" y="311" width="8" height="8" rx="1" style="animation-delay:0.18s"/>
-    <rect class="px" x="120" y="311" width="8" height="8" rx="1" style="animation-delay:0.20s"/>
-    <rect class="px" x="129" y="311" width="8" height="8" rx="1" style="animation-delay:0.22s"/>
-    <rect class="px" x="102" y="320" width="8" height="8" rx="1" style="animation-delay:0.18s"/>
-    <rect class="px" x="102" y="329" width="8" height="8" rx="1" style="animation-delay:0.20s"/>
-    <rect class="px" x="102" y="338" width="8" height="8" rx="1" style="animation-delay:0.22s"/>
-    <rect class="px" x="111" y="338" width="8" height="8" rx="1" style="animation-delay:0.24s"/>
-    <rect class="px" x="120" y="338" width="8" height="8" rx="1" style="animation-delay:0.26s"/>
-    <rect class="px" x="129" y="338" width="8" height="8" rx="1" style="animation-delay:0.28s"/>
-    <rect class="px" x="138" y="338" width="8" height="8" rx="1" style="animation-delay:0.30s"/>
-    <rect class="px" x="156" y="284" width="8" height="8" rx="1" style="animation-delay:0.20s"/>
-    <rect class="px" x="192" y="284" width="8" height="8" rx="1" style="animation-delay:0.28s"/>
-    <rect class="px" x="156" y="293" width="8" height="8" rx="1" style="animation-delay:0.22s"/>
-    <rect class="px" x="165" y="293" width="8" height="8" rx="1" style="animation-delay:0.24s"/>
-    <rect class="px" x="183" y="293" width="8" height="8" rx="1" style="animation-delay:0.28s"/>
-    <rect class="px" x="192" y="293" width="8" height="8" rx="1" style="animation-delay:0.30s"/>
-    <rect class="px" x="156" y="302" width="8" height="8" rx="1" style="animation-delay:0.24s"/>
-    <rect class="px" x="174" y="302" width="8" height="8" rx="1" style="animation-delay:0.28s"/>
-    <rect class="px" x="192" y="302" width="8" height="8" rx="1" style="animation-delay:0.32s"/>
-    <rect class="px" x="156" y="311" width="8" height="8" rx="1" style="animation-delay:0.26s"/>
-    <rect class="px" x="174" y="311" width="8" height="8" rx="1" style="animation-delay:0.30s"/>
-    <rect class="px" x="192" y="311" width="8" height="8" rx="1" style="animation-delay:0.34s"/>
-    <rect class="px" x="156" y="320" width="8" height="8" rx="1" style="animation-delay:0.28s"/>
-    <rect class="px" x="192" y="320" width="8" height="8" rx="1" style="animation-delay:0.36s"/>
-    <rect class="px" x="156" y="329" width="8" height="8" rx="1" style="animation-delay:0.30s"/>
-    <rect class="px" x="192" y="329" width="8" height="8" rx="1" style="animation-delay:0.38s"/>
-    <rect class="px" x="156" y="338" width="8" height="8" rx="1" style="animation-delay:0.32s"/>
-    <rect class="px" x="192" y="338" width="8" height="8" rx="1" style="animation-delay:0.40s"/>
-    <rect class="px" x="219" y="284" width="8" height="8" rx="1" style="animation-delay:0.32s"/>
-    <rect class="px" x="228" y="284" width="8" height="8" rx="1" style="animation-delay:0.34s"/>
-    <rect class="px" x="237" y="284" width="8" height="8" rx="1" style="animation-delay:0.36s"/>
-    <rect class="px" x="210" y="293" width="8" height="8" rx="1" style="animation-delay:0.32s"/>
-    <rect class="px" x="246" y="293" width="8" height="8" rx="1" style="animation-delay:0.40s"/>
-    <rect class="px" x="210" y="302" width="8" height="8" rx="1" style="animation-delay:0.34s"/>
-    <rect class="px" x="210" y="311" width="8" height="8" rx="1" style="animation-delay:0.36s"/>
-    <rect class="px" x="228" y="311" width="8" height="8" rx="1" style="animation-delay:0.40s"/>
-    <rect class="px" x="237" y="311" width="8" height="8" rx="1" style="animation-delay:0.42s"/>
-    <rect class="px" x="246" y="311" width="8" height="8" rx="1" style="animation-delay:0.44s"/>
-    <rect class="px" x="210" y="320" width="8" height="8" rx="1" style="animation-delay:0.38s"/>
-    <rect class="px" x="246" y="320" width="8" height="8" rx="1" style="animation-delay:0.46s"/>
-    <rect class="px" x="210" y="329" width="8" height="8" rx="1" style="animation-delay:0.40s"/>
-    <rect class="px" x="246" y="329" width="8" height="8" rx="1" style="animation-delay:0.48s"/>
-    <rect class="px" x="219" y="338" width="8" height="8" rx="1" style="animation-delay:0.44s"/>
-    <rect class="px" x="228" y="338" width="8" height="8" rx="1" style="animation-delay:0.46s"/>
-    <rect class="px" x="237" y="338" width="8" height="8" rx="1" style="animation-delay:0.48s"/>
-    <rect class="px" x="246" y="338" width="8" height="8" rx="1" style="animation-delay:0.50s"/>
-  </g>
-
-  <text class="host" x="300" y="120">jemgdevp@github</text>
-  <line class="regla" x1="300" y1="136" x2="852" y2="136"/>
+  <text class="prompt" x="24" y="66">~ $ <tspan class="vl">fastfetch</tspan></text>
 
   <g>
-    <g class="linea" style="animation-delay:0.55s"><text class="et" x="300" y="176">os</text><line class="pt" x1="366" y1="171" x2="392" y2="171"/><text class="vl" x="404" y="176">Omarchy · Arch Linux</text></g>
-    <g class="linea" style="animation-delay:0.62s"><text class="et" x="300" y="204">kernel</text><line class="pt" x1="366" y1="199" x2="392" y2="199"/><text class="vl" x="404" y="204">Linux 7.3 · x86_64</text></g>
-    <g class="linea" style="animation-delay:0.69s"><text class="et" x="300" y="232">wm</text><line class="pt" x1="366" y1="227" x2="392" y2="227"/><text class="vl" x="404" y="232">Hyprland · Wayland</text></g>
-    <g class="linea" style="animation-delay:0.76s"><text class="et" x="300" y="260">shell</text><line class="pt" x1="366" y1="255" x2="392" y2="255"/><text class="vl" x="404" y="260">bash</text></g>
-    <g class="linea" style="animation-delay:0.83s"><text class="et" x="300" y="288">editor</text><line class="pt" x1="366" y1="283" x2="392" y2="283"/><text class="vl" x="404" y="288">zed</text></g>
-    <g class="linea" style="animation-delay:0.90s"><text class="et" x="300" y="316">pkgs</text><line class="pt" x1="366" y1="311" x2="392" y2="311"/><text class="vl" x="404" y="316">~2000 paquetes</text></g>
-    <g class="linea" style="animation-delay:0.97s"><text class="et" x="300" y="344">cpu</text><line class="pt" x1="366" y1="339" x2="392" y2="339"/><text class="vl" x="404" y="344">AMD Ryzen 3 5300U · 8 hilos</text></g>
-    <g class="linea" style="animation-delay:1.04s"><text class="et" x="300" y="372">mem</text><line class="pt" x1="366" y1="367" x2="392" y2="367"/><text class="vl" x="404" y="372">29 GiB</text></g>
-    <g class="linea" style="animation-delay:1.11s"><text class="et" x="300" y="400">back</text><line class="pt" x1="366" y1="395" x2="392" y2="395"/><text class="vl" x="404" y="400">Laravel · PHP · Pest</text></g>
-    <g class="linea" style="animation-delay:1.18s"><text class="et" x="300" y="428">front</text><line class="pt" x1="366" y1="423" x2="392" y2="423"/><text class="vl" x="404" y="428">React · Vue · Inertia · TypeScript</text></g>
-    <g class="linea" style="animation-delay:1.25s"><text class="et" x="300" y="456">mobile</text><line class="pt" x1="366" y1="451" x2="392" y2="451"/><text class="vl" x="404" y="456">React Native</text></g>
-    <g class="linea" style="animation-delay:1.32s"><text class="et" x="300" y="484">data</text><line class="pt" x1="366" y1="479" x2="392" y2="479"/><text class="vl" x="404" y="484">PostgreSQL · Valkey</text></g>
-    <g class="linea" style="animation-delay:1.39s"><text class="et" x="300" y="512">also</text><line class="pt" x1="366" y1="507" x2="392" y2="507"/><text class="vl" x="404" y="512">Rust · Python · Docker</text></g>
+    <rect class="px" x="42" y="84" width="8" height="8" rx="1" style="animation-delay:0.04s"/>
+    <rect class="px" x="51" y="84" width="8" height="8" rx="1" style="animation-delay:0.06s"/>
+    <rect class="px" x="60" y="84" width="8" height="8" rx="1" style="animation-delay:0.08s"/>
+    <rect class="px" x="51" y="93" width="8" height="8" rx="1" style="animation-delay:0.08s"/>
+    <rect class="px" x="51" y="102" width="8" height="8" rx="1" style="animation-delay:0.10s"/>
+    <rect class="px" x="51" y="111" width="8" height="8" rx="1" style="animation-delay:0.12s"/>
+    <rect class="px" x="51" y="120" width="8" height="8" rx="1" style="animation-delay:0.14s"/>
+    <rect class="px" x="24" y="129" width="8" height="8" rx="1" style="animation-delay:0.10s"/>
+    <rect class="px" x="51" y="129" width="8" height="8" rx="1" style="animation-delay:0.16s"/>
+    <rect class="px" x="33" y="138" width="8" height="8" rx="1" style="animation-delay:0.14s"/>
+    <rect class="px" x="42" y="138" width="8" height="8" rx="1" style="animation-delay:0.16s"/>
+    <rect class="px" x="78" y="84" width="8" height="8" rx="1" style="animation-delay:0.10s"/>
+    <rect class="px" x="87" y="84" width="8" height="8" rx="1" style="animation-delay:0.12s"/>
+    <rect class="px" x="96" y="84" width="8" height="8" rx="1" style="animation-delay:0.14s"/>
+    <rect class="px" x="105" y="84" width="8" height="8" rx="1" style="animation-delay:0.16s"/>
+    <rect class="px" x="114" y="84" width="8" height="8" rx="1" style="animation-delay:0.18s"/>
+    <rect class="px" x="78" y="93" width="8" height="8" rx="1" style="animation-delay:0.12s"/>
+    <rect class="px" x="78" y="102" width="8" height="8" rx="1" style="animation-delay:0.14s"/>
+    <rect class="px" x="78" y="111" width="8" height="8" rx="1" style="animation-delay:0.16s"/>
+    <rect class="px" x="87" y="111" width="8" height="8" rx="1" style="animation-delay:0.18s"/>
+    <rect class="px" x="96" y="111" width="8" height="8" rx="1" style="animation-delay:0.20s"/>
+    <rect class="px" x="105" y="111" width="8" height="8" rx="1" style="animation-delay:0.22s"/>
+    <rect class="px" x="78" y="120" width="8" height="8" rx="1" style="animation-delay:0.18s"/>
+    <rect class="px" x="78" y="129" width="8" height="8" rx="1" style="animation-delay:0.20s"/>
+    <rect class="px" x="78" y="138" width="8" height="8" rx="1" style="animation-delay:0.22s"/>
+    <rect class="px" x="87" y="138" width="8" height="8" rx="1" style="animation-delay:0.24s"/>
+    <rect class="px" x="96" y="138" width="8" height="8" rx="1" style="animation-delay:0.26s"/>
+    <rect class="px" x="105" y="138" width="8" height="8" rx="1" style="animation-delay:0.28s"/>
+    <rect class="px" x="114" y="138" width="8" height="8" rx="1" style="animation-delay:0.30s"/>
+    <rect class="px" x="132" y="84" width="8" height="8" rx="1" style="animation-delay:0.20s"/>
+    <rect class="px" x="168" y="84" width="8" height="8" rx="1" style="animation-delay:0.28s"/>
+    <rect class="px" x="132" y="93" width="8" height="8" rx="1" style="animation-delay:0.22s"/>
+    <rect class="px" x="141" y="93" width="8" height="8" rx="1" style="animation-delay:0.24s"/>
+    <rect class="px" x="159" y="93" width="8" height="8" rx="1" style="animation-delay:0.28s"/>
+    <rect class="px" x="168" y="93" width="8" height="8" rx="1" style="animation-delay:0.30s"/>
+    <rect class="px" x="132" y="102" width="8" height="8" rx="1" style="animation-delay:0.24s"/>
+    <rect class="px" x="150" y="102" width="8" height="8" rx="1" style="animation-delay:0.28s"/>
+    <rect class="px" x="168" y="102" width="8" height="8" rx="1" style="animation-delay:0.32s"/>
+    <rect class="px" x="132" y="111" width="8" height="8" rx="1" style="animation-delay:0.26s"/>
+    <rect class="px" x="150" y="111" width="8" height="8" rx="1" style="animation-delay:0.30s"/>
+    <rect class="px" x="168" y="111" width="8" height="8" rx="1" style="animation-delay:0.34s"/>
+    <rect class="px" x="132" y="120" width="8" height="8" rx="1" style="animation-delay:0.28s"/>
+    <rect class="px" x="168" y="120" width="8" height="8" rx="1" style="animation-delay:0.36s"/>
+    <rect class="px" x="132" y="129" width="8" height="8" rx="1" style="animation-delay:0.30s"/>
+    <rect class="px" x="168" y="129" width="8" height="8" rx="1" style="animation-delay:0.38s"/>
+    <rect class="px" x="132" y="138" width="8" height="8" rx="1" style="animation-delay:0.32s"/>
+    <rect class="px" x="168" y="138" width="8" height="8" rx="1" style="animation-delay:0.40s"/>
+    <rect class="px" x="195" y="84" width="8" height="8" rx="1" style="animation-delay:0.32s"/>
+    <rect class="px" x="204" y="84" width="8" height="8" rx="1" style="animation-delay:0.34s"/>
+    <rect class="px" x="213" y="84" width="8" height="8" rx="1" style="animation-delay:0.36s"/>
+    <rect class="px" x="186" y="93" width="8" height="8" rx="1" style="animation-delay:0.32s"/>
+    <rect class="px" x="222" y="93" width="8" height="8" rx="1" style="animation-delay:0.40s"/>
+    <rect class="px" x="186" y="102" width="8" height="8" rx="1" style="animation-delay:0.34s"/>
+    <rect class="px" x="186" y="111" width="8" height="8" rx="1" style="animation-delay:0.36s"/>
+    <rect class="px" x="204" y="111" width="8" height="8" rx="1" style="animation-delay:0.40s"/>
+    <rect class="px" x="213" y="111" width="8" height="8" rx="1" style="animation-delay:0.42s"/>
+    <rect class="px" x="222" y="111" width="8" height="8" rx="1" style="animation-delay:0.44s"/>
+    <rect class="px" x="186" y="120" width="8" height="8" rx="1" style="animation-delay:0.38s"/>
+    <rect class="px" x="222" y="120" width="8" height="8" rx="1" style="animation-delay:0.46s"/>
+    <rect class="px" x="186" y="129" width="8" height="8" rx="1" style="animation-delay:0.40s"/>
+    <rect class="px" x="222" y="129" width="8" height="8" rx="1" style="animation-delay:0.48s"/>
+    <rect class="px" x="195" y="138" width="8" height="8" rx="1" style="animation-delay:0.44s"/>
+    <rect class="px" x="204" y="138" width="8" height="8" rx="1" style="animation-delay:0.46s"/>
+    <rect class="px" x="213" y="138" width="8" height="8" rx="1" style="animation-delay:0.48s"/>
+    <rect class="px" x="222" y="138" width="8" height="8" rx="1" style="animation-delay:0.50s"/>
   </g>
 
-  <text class="prompt" x="48" y="564">~$ <tspan class="cursor">█</tspan></text>
+  <text class="host" x="250" y="98">jemgdevp@github</text>
+  <line class="regla" x1="250" y1="108" x2="436" y2="108"/>
+  <text class="vl" x="250" y="128">construyo y aprendo</text>
+  <circle cx="256" cy="142" r="6" fill="#e06c75"/><circle cx="278" cy="142" r="6" fill="#d19a66"/><circle cx="300" cy="142" r="6" fill="#e5c07b"/><circle cx="322" cy="142" r="6" fill="#7ec699"/><circle cx="344" cy="142" r="6" fill="#56b6c2"/><circle cx="366" cy="142" r="6" fill="#4d9fd6"/><circle cx="388" cy="142" r="6" fill="#c678dd"/><circle cx="410" cy="142" r="6" fill="#c8d1dc"/>
+
+  <g>
+    <rect class="caja" x="16" y="176" width="428" height="68" rx="8"/>
+    <rect class="tapa" x="24" y="168" width="86" height="16"/>
+    <text class="ti" x="30" y="181">hardware</text>
+    <g class="linea" style="animation-delay:0.50s"><text class="et" x="30" y="206">cpu</text><line class="pt" x1="94" y1="201" x2="114" y2="201"/><text class="vl" x="124" y="206">AMD Ryzen 3 5300U · 8 hilos</text></g>
+    <g class="linea" style="animation-delay:0.56s"><text class="et" x="30" y="228">mem</text><line class="pt" x1="94" y1="223" x2="114" y2="223"/><text class="vl" x="124" y="228">29 GiB</text></g>
+    <rect class="caja" x="16" y="262" width="428" height="156" rx="8"/>
+    <rect class="tapa" x="24" y="254" width="86" height="16"/>
+    <text class="ti" x="30" y="267">software</text>
+    <g class="linea" style="animation-delay:0.62s"><text class="et" x="30" y="292">os</text><line class="pt" x1="94" y1="287" x2="114" y2="287"/><text class="vl" x="124" y="292">Omarchy · Arch Linux</text></g>
+    <g class="linea" style="animation-delay:0.68s"><text class="et" x="30" y="314">kernel</text><line class="pt" x1="94" y1="309" x2="114" y2="309"/><text class="vl" x="124" y="314">Linux 7.3 · x86_64</text></g>
+    <g class="linea" style="animation-delay:0.74s"><text class="et" x="30" y="336">wm</text><line class="pt" x1="94" y1="331" x2="114" y2="331"/><text class="vl" x="124" y="336">Hyprland · Wayland</text></g>
+    <g class="linea" style="animation-delay:0.80s"><text class="et" x="30" y="358">shell</text><line class="pt" x1="94" y1="353" x2="114" y2="353"/><text class="vl" x="124" y="358">bash</text></g>
+    <g class="linea" style="animation-delay:0.86s"><text class="et" x="30" y="380">editor</text><line class="pt" x1="94" y1="375" x2="114" y2="375"/><text class="vl" x="124" y="380">zed</text></g>
+    <g class="linea" style="animation-delay:0.92s"><text class="et" x="30" y="402">pkgs</text><line class="pt" x1="94" y1="397" x2="114" y2="397"/><text class="vl" x="124" y="402">~2000 paquetes</text></g>
+    <rect class="caja" x="16" y="436" width="428" height="112" rx="8"/>
+    <rect class="tapa" x="24" y="428" width="58" height="16"/>
+    <text class="ti" x="30" y="441">stack</text>
+    <g class="linea" style="animation-delay:0.98s"><text class="et" x="30" y="466">back</text><line class="pt" x1="94" y1="461" x2="114" y2="461"/><text class="vl" x="124" y="466">Laravel · PHP · Pest</text></g>
+    <g class="linea" style="animation-delay:1.04s"><text class="et" x="30" y="488">front</text><line class="pt" x1="94" y1="483" x2="114" y2="483"/><text class="vl" x="124" y="488">React · Inertia · TypeScript</text></g>
+    <g class="linea" style="animation-delay:1.10s"><text class="et" x="30" y="510">data</text><line class="pt" x1="94" y1="505" x2="114" y2="505"/><text class="vl" x="124" y="510">PostgreSQL · Valkey</text></g>
+    <g class="linea" style="animation-delay:1.16s"><text class="et" x="30" y="532">also</text><line class="pt" x1="94" y1="527" x2="114" y2="527"/><text class="vl" x="124" y="532">Rust · Python · React Native</text></g>
+  </g>
+
+  <text class="prompt" x="24" y="576">~ $</text>
+  <rect class="cursor" x="61" y="564" width="9" height="15"/>
 </svg>

@@ -3,8 +3,13 @@
 
 El SVG resultante es auto-contenido: sin scripts, sin hojas de estilo externas
 y sin fuentes remotas, que es lo único que el proxy de imágenes de GitHub deja
-pasar. El logotipo va en rectángulos y no en arte ASCII para que no dependa de
-que la fuente del visitante tenga los caracteres de bloque.
+pasar. El logotipo, las cajas y los puntos van en figuras y no en arte ASCII
+para que no dependan de que la fuente del visitante tenga esos caracteres.
+
+La composición copia la de fastfetch en la máquina donde se captura (cajas con
+el título montado en el borde y una fila de puntos de color), pero en una sola
+columna angosta: un perfil se mira casi siempre desde un teléfono, y a 900 de
+ancho la letra quedaba en 6 px.
 
 Los campos del sistema no se escriben a mano: salen de assets/sistema.json, una
 captura de `fastfetch` recortada con lista blanca. La lista va por campo y no
@@ -26,12 +31,11 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+from xml.etree import ElementTree
+from xml.sax.saxutils import escape
 
 AQUI = Path(__file__).parent
 CAPTURA = AQUI / "sistema.json"
-
-ANCHO = 900
-PANEL_ALTO = 424
 
 FONDO = "#0b0e14"
 BORDE = "#1c222c"
@@ -39,6 +43,8 @@ TENUE = "#5c6773"
 TEXTO = "#c8d1dc"
 ACENTO = "#4d9fd6"
 VERDE = "#7ec699"
+# La fila de puntos de fastfetch: los colores de la terminal, solo de adorno.
+PUNTOS = ["#e06c75", "#d19a66", "#e5c07b", VERDE, "#56b6c2", ACENTO, "#c678dd", TEXTO]
 
 MONO = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
 
@@ -54,6 +60,8 @@ PIXEL = 9  # paso de la rejilla
 LADO = 8  # lado del rectángulo pintado (deja 1px de aire)
 
 Campos = dict[str, Any]
+Filas = list[tuple[str, str]]
+Cajas = list[tuple[str, Filas]]
 
 # Lo único que se lee de fastfetch: módulo → campos. Lo que no esté aquí no existe
 # para el resto del script, así que no puede acabar en la tarjeta por descuido.
@@ -93,14 +101,14 @@ LINEAS: dict[str, tuple[str, Callable[[Campos], str]]] = {
     "cpu": ("CPU", lambda r: f"{r['cpu']} · {r['cores']['logical']} hilos"),
     "mem": ("Memory", lambda r: f"{round(r['total'] / 2**30)} GiB"),
 }
+HARDWARE = ("cpu", "mem")
 
 # Lo que no sabe fastfetch: con qué se trabaja. Sin versiones, que caducan solas.
-STACK = [
+STACK: Filas = [
     ("back", "Laravel · PHP · Pest"),
-    ("front", "React · Vue · Inertia · TypeScript"),
-    ("mobile", "React Native"),
+    ("front", "React · Inertia · TypeScript"),
     ("data", "PostgreSQL · Valkey"),
-    ("also", "Rust · Python · Docker"),
+    ("also", "Rust · Python · React Native"),
 ]
 
 
@@ -158,7 +166,7 @@ def delatan(lineas: dict[str, str]) -> list[str]:
 
 
 def capturar() -> dict[str, str]:
-    """Corre fastfetch y devuelve las líneas publicables; el JSON crudo no sale de la memoria."""
+    """Corre fastfetch y devuelve las líneas publicables; el JSON crudo no se guarda."""
     salida = subprocess.run(
         ["fastfetch", "--structure", ":".join(PERMITIDOS), "--format", "json"],
         capture_output=True,
@@ -171,84 +179,132 @@ def capturar() -> dict[str, str]:
     return lineas
 
 
-def leer_campos() -> list[tuple[str, str]]:
-    """Las filas del panel: el sistema, de la captura versionada; después, el stack."""
+def leer_cajas() -> Cajas:
+    """Las cajas de la tarjeta, en el orden de fastfetch; al final, el stack."""
     sistema: dict[str, str] = json.loads(CAPTURA.read_text(encoding="utf-8"))
-    return [*sistema.items(), *STACK]
+    return [
+        ("hardware", [(e, v) for e, v in sistema.items() if e in HARDWARE]),
+        ("software", [(e, v) for e, v in sistema.items() if e not in HARDWARE]),
+        ("stack", STACK),
+    ]
 
 
-LOGO_X = 48
-COL_X = 300  # columna derecha: etiquetas
-PUNTOS_X1, PUNTOS_X2 = 366, 392  # tramo de la línea punteada
-VALOR_X = 404
-HOST_Y = 120
+# Geometría, en unidades del viewBox. Un solo cuerpo de letra, como en una terminal.
+ANCHO = 460
+MARGEN = 16  # del borde de la tarjeta a las cajas
+RELLENO = 14  # del borde de una caja a su texto
+LETRA = 15
+# Avance de un carácter. Las fuentes de MONO avanzan 0,60 em; se mide con 0,62
+# para que lo que cabe aquí quepa también en la más ancha.
+AVANCE = 0.62 * LETRA
+PASO = 22  # de una línea a la siguiente
+ETIQUETA_X = MARGEN + RELLENO
+PUNTOS_X1, PUNTOS_X2 = 94, 114  # tramo de la línea punteada
+VALOR_X = 124
+LOGO_X, LOGO_Y = 24, 84
+COL_X = 250  # columna a la derecha del logotipo
+CAJAS_Y = 176
+MOVIL = 340  # ancho útil de un README en un teléfono
+LETRA_MINIMA = 10  # px reales por debajo de los cuales ya no se lee
+
 # La cabecera es el usuario público del perfil, no el de la máquina ni su nombre de red.
 CABECERA = "jemgdevp@github"
-CAMPO_Y0, CAMPO_PASO = 176, 28
+LEMA = "construyo y aprendo"
 
 
-def logo(logo_y: int, texto: str = "JEMG") -> tuple[str, int]:
-    """Devuelve (rects, ancho) del logotipo en píxeles."""
-    partes, x = [], LOGO_X
-    # El retardo crece en diagonal para que el logo entre con un barrido.
-    for letra in texto:
-        filas = LETRAS[letra]
-        for fila, bits in enumerate(filas):
+def logo(texto: str = "JEMG") -> str:
+    """Los rectángulos del logotipo, un píxel encendido cada uno."""
+    partes = []
+    for n, letra in enumerate(texto):
+        x = LOGO_X + n * 6 * PIXEL  # cinco columnas de letra y una de aire
+        for fila, bits in enumerate(LETRAS[letra]):
             for col, bit in enumerate(bits):
                 if bit != "1":
                     continue
-                retardo = 0.02 * (col + fila) + 0.10 * texto.index(letra)
+                # El retardo crece en diagonal para que el logo entre con un barrido.
+                retardo = 0.02 * (col + fila) + 0.10 * n
                 partes.append(
-                    f'<rect class="px" x="{x + col * PIXEL}" y="{logo_y + fila * PIXEL}"'
+                    f'<rect class="px" x="{x + col * PIXEL}" y="{LOGO_Y + fila * PIXEL}"'
                     f' width="{LADO}" height="{LADO}" rx="1"'
                     f' style="animation-delay:{retardo:.2f}s"/>'
                 )
-        x += 5 * PIXEL + PIXEL  # ancho de la letra + una columna de aire
-    return "\n    ".join(partes), x - PIXEL - LOGO_X
-
-
-def campos(filas: list[tuple[str, str]]) -> str:
-    partes = []
-    for i, (etiqueta, valor) in enumerate(filas):
-        y = CAMPO_Y0 + i * CAMPO_PASO
-        retardo = 0.55 + i * 0.07
-        partes.append(
-            f'<g class="linea" style="animation-delay:{retardo:.2f}s">'
-            f'<text class="et" x="{COL_X}" y="{y}">{etiqueta}</text>'
-            f'<line class="pt" x1="{PUNTOS_X1}" y1="{y - 5}" x2="{PUNTOS_X2}" y2="{y - 5}"/>'
-            f'<text class="vl" x="{VALOR_X}" y="{y}">{valor}</text>'
-            f"</g>"
-        )
     return "\n    ".join(partes)
 
 
-def construir() -> str:
-    filas = leer_campos()
-    campo_yn = CAMPO_Y0 + (len(filas) - 1) * CAMPO_PASO
-    # El logotipo se centra contra la columna derecha en vez de fijarse a ojo, para
-    # que añadir o quitar un campo no descuadre la composición.
-    rects, _ = logo(round((HOST_Y + campo_yn) / 2 - (7 * PIXEL) / 2))
-    prompt_y = campo_yn + 52
-    alto = prompt_y + 30
-    resumen = ", ".join(f"{etiqueta}: {valor}" for etiqueta, valor in filas)
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ANCHO} {alto}"
-     width="{ANCHO}" height="{alto}" role="img"
+def puntos() -> str:
+    """La fila de colores de la terminal, bajo la cabecera."""
+    return "".join(
+        f'<circle cx="{COL_X + 6 + i * 22}" cy="142" r="6" fill="{color}"/>'
+        for i, color in enumerate(PUNTOS)
+    )
+
+
+def caja(titulo: str, filas: Filas, y: int, retardo: float) -> tuple[str, int]:
+    """Una caja con el título montado en el borde; devuelve (svg, alto)."""
+    alto = PASO * len(filas) + 24
+    partes = [
+        (
+            f'<rect class="caja" x="{MARGEN}" y="{y}" width="{ANCHO - 2 * MARGEN}"'
+            f' height="{alto}" rx="8"/>'
+        ),
+        # Un parche del color del fondo corta el borde donde va el título.
+        (
+            f'<rect class="tapa" x="{ETIQUETA_X - 6}" y="{y - 8}"'
+            f' width="{round(len(titulo) * AVANCE) + 12}" height="16"/>'
+        ),
+        f'<text class="ti" x="{ETIQUETA_X}" y="{y + 5}">{escape(titulo)}</text>',
+    ]
+    for i, (etiqueta, valor) in enumerate(filas):
+        linea_y = y + 30 + i * PASO
+        partes.append(
+            f'<g class="linea" style="animation-delay:{retardo + i * 0.06:.2f}s">'
+            f'<text class="et" x="{ETIQUETA_X}" y="{linea_y}">{escape(etiqueta)}</text>'
+            f'<line class="pt" x1="{PUNTOS_X1}" y1="{linea_y - 5}"'
+            f' x2="{PUNTOS_X2}" y2="{linea_y - 5}"/>'
+            f'<text class="vl" x="{VALOR_X}" y="{linea_y}">{escape(valor)}</text></g>'
+        )
+    return "\n    ".join(partes), alto
+
+
+def construir(cajas: Cajas | None = None) -> str:
+    cajas = leer_cajas() if cajas is None else cajas
+    y, retardo, cuerpos = CAJAS_Y, 0.5, []
+    for titulo, filas in cajas:
+        cuerpo, alto = caja(titulo, filas, y, retardo)
+        cuerpos.append(cuerpo)
+        y += alto + 18
+        retardo += 0.06 * len(filas)
+    prompt_y = y + 10
+    alto_total = prompt_y + 22
+    resumen = "; ".join(
+        f"{titulo}: " + ", ".join(f"{etiqueta} {valor}" for etiqueta, valor in filas)
+        for titulo, filas in cajas
+    )
+    cuerpo = "\n    ".join(cuerpos)
+    botones = "".join(
+        f'<circle class="bt" cx="{24 + i * 16}" cy="21" r="5"/>' for i in range(3)
+    )
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ANCHO} {alto_total}"
+     width="{ANCHO}" height="{alto_total}" role="img"
      aria-labelledby="titulo descripcion">
   <title id="titulo">{CABECERA}</title>
-  <desc id="descripcion">Tarjeta de terminal con el sistema y el stack de trabajo:
-    {resumen}.</desc>
+  <desc id="descripcion">Tarjeta de terminal con la salida de fastfetch y el stack de
+    trabajo. {escape(resumen)}.</desc>
   <style>
-    text {{ font-family: {MONO}; }}
+    text {{ font-family: {MONO}; font-size: {LETRA}px; }}
     /* Sin `opacity: 0` de base a propósito: un renderizador que ignore las
        animaciones CSS debe ver la tarjeta completa, no una vacía. */
     .px {{ fill: {TEXTO}; animation: aparecer .28s ease-out both; }}
     .linea {{ animation: aparecer .3s ease-out both; }}
-    .et {{ fill: {ACENTO}; font-size: 16px; }}
-    .vl {{ fill: {TEXTO}; font-size: 16px; }}
+    .et {{ fill: {ACENTO}; }}
+    .vl {{ fill: {TEXTO}; }}
+    .ti {{ fill: {TENUE}; }}
     .pt {{ stroke: {TENUE}; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 0 6; }}
-    .prompt {{ fill: {VERDE}; font-size: 15px; }}
-    .cmd {{ fill: {TENUE}; font-size: 15px; }}
-    .host {{ fill: {ACENTO}; font-size: 17px; font-weight: 600; }}
+    .prompt {{ fill: {VERDE}; }}
+    .host {{ fill: {ACENTO}; font-weight: 600; }}
+    .caja {{ fill: none; stroke: {BORDE}; }}
+    .tapa {{ fill: {FONDO}; }}
+    .bt {{ fill: {BORDE}; }}
     .regla {{ stroke: {BORDE}; stroke-width: 1; }}
     .cursor {{ fill: {VERDE}; animation: latir 1.06s steps(1) infinite; }}
     @keyframes aparecer {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
@@ -259,25 +315,50 @@ def construir() -> str:
     }}
   </style>
 
-  <rect x="1" y="1" width="{ANCHO - 2}" height="{alto - 2}" rx="12"
+  <rect x="1" y="1" width="{ANCHO - 2}" height="{alto_total - 2}" rx="12"
         fill="{FONDO}" stroke="{BORDE}"/>
+  {botones}
+  <line class="regla" x1="1" y1="40" x2="{ANCHO - 1}" y2="40"/>
 
-  <text class="prompt" x="{LOGO_X}" y="58">~$ <tspan class="cmd">fastfetch</tspan></text>
-
-  <g>
-    {rects}
-  </g>
-
-  <text class="host" x="{COL_X}" y="{HOST_Y}">{CABECERA}</text>
-  <line class="regla" x1="{COL_X}" y1="136" x2="{ANCHO - 48}" y2="136"/>
+  <text class="prompt" x="{LOGO_X}" y="66">~ $ <tspan class="vl">fastfetch</tspan></text>
 
   <g>
-    {campos(filas)}
+    {logo()}
   </g>
 
-  <text class="prompt" x="{LOGO_X}" y="{prompt_y}">~$ <tspan class="cursor">█</tspan></text>
+  <text class="host" x="{COL_X}" y="98">{CABECERA}</text>
+  <line class="regla" x1="{COL_X}" y1="108" x2="{ANCHO - LOGO_X}" y2="108"/>
+  <text class="vl" x="{COL_X}" y="128">{LEMA}</text>
+  {puntos()}
+
+  <g>
+    {cuerpo}
+  </g>
+
+  <text class="prompt" x="{LOGO_X}" y="{prompt_y}">~ $</text>
+  <rect class="cursor" x="{LOGO_X + round(4 * AVANCE)}" y="{prompt_y - 12}" width="9" height="15"/>
 </svg>
 """
+
+
+def letra_en_movil(letra: float, ancho: int) -> float:
+    """Alto real de la letra cuando la tarjeta se encoge al ancho de un teléfono."""
+    return letra * MOVIL / ancho
+
+
+def desbordes(cajas: Cajas) -> list[str]:
+    """Textos que no caben en su sitio, medidos con el avance más ancho."""
+    filas = [fila for _, grupo in cajas for fila in grupo]
+    tope = ANCHO - MARGEN - RELLENO
+    return [
+        *(
+            f"etiqueta {e}"
+            for e, _ in filas
+            if ETIQUETA_X + len(e) * AVANCE > PUNTOS_X1 - 4
+        ),
+        *(f"valor de {e}" for e, v in filas if VALOR_X + len(v) * AVANCE > tope),
+        *(t for t in (CABECERA, LEMA) if COL_X + len(t) * AVANCE > ANCHO - LOGO_X),
+    ]
 
 
 def exigir_vacia(hallazgos: list[str], que: str) -> None:
@@ -288,26 +369,22 @@ def exigir_vacia(hallazgos: list[str], que: str) -> None:
 def probar_lista_blanca() -> None:
     """De una salida inventada de fastfetch solo pasan los campos permitidos."""
     cebos = ["equipo-falso", "alguien", "2024"]
+    titulo = {
+        "hostName": "equipo-falso",
+        "homeDir": "/home/alguien/",
+        "userShell": "/usr/bin/fish",
+    }
+    kernel = {
+        "name": "Linux",
+        "release": "6.1.7-2-x",
+        "architecture": "x86_64",
+        "version": "#1 SMP Mon, 01 Jan 2024",
+    }
     crudo: list[Campos] = [
-        {
-            "type": "Title",
-            "result": {
-                "hostName": "equipo-falso",
-                "homeDir": "/home/alguien/",
-                "userShell": "/usr/bin/fish",
-            },
-        },
+        {"type": "Title", "result": titulo},
         {"type": "Disk", "result": {"mountFrom": "/dev/equipo-falso"}},
         {"type": "Editor", "result": {"name": "vim", "path": "/home/alguien/bin/vim"}},
-        {
-            "type": "Kernel",
-            "result": {
-                "name": "Linux",
-                "release": "6.1.7-2-x",
-                "architecture": "x86_64",
-                "version": "#1 SMP Mon, 01 Jan 2024",
-            },
-        },
+        {"type": "Kernel", "result": kernel},
     ]
     # Control: los cebos están en la entrada; si no, el filtro no demostraría nada.
     exigir_vacia(
@@ -352,20 +429,38 @@ def probar_privacidad(svg: str) -> None:
     exigir_vacia(delatan(sistema), "la captura nombra a este equipo")
 
 
+def probar_composicion(svg: str, cajas: Cajas) -> None:
+    """La tarjeta es XML válido, se lee en un teléfono y nada se sale de su caja."""
+    ElementTree.fromstring(svg)
+    # Un valor con signos de marcado se escapa; sin escapar, el SVG no abriría.
+    raro = construir([("x", [("a", "<b> & c")])])
+    assert "&lt;b&gt; &amp; c" in raro, "el valor llegó sin escapar"
+    ElementTree.fromstring(raro)
+    # Control negativo: la geometría anterior (16 px a 900 de ancho) no se leía.
+    assert letra_en_movil(16, 900) < LETRA_MINIMA, "el control dejó de fallar"
+    assert letra_en_movil(LETRA, ANCHO) >= LETRA_MINIMA, (
+        "la letra no se lee en un teléfono"
+    )
+    larga: Cajas = [("x", [("etiquetalarga", "v" * 60)])]
+    assert desbordes(larga) == ["etiqueta etiquetalarga", "valor de etiquetalarga"]
+    exigir_vacia(desbordes(cajas), "textos que se salen de su sitio")
+
+
 def probar() -> None:
     """Comprobaciones mínimas: lo que rompería el SVG en GitHub."""
     probar_lista_blanca()
-    svg = construir()
+    cajas = leer_cajas()
+    svg = construir(cajas)
     probar_privacidad(svg)
+    probar_composicion(svg, cajas)
     assert "<script" not in svg, "GitHub descarta los SVG con script"
-    assert "@import" not in svg and "https://" not in svg.replace(
-        'xmlns="http://www.w3.org/2000/svg"', ""
-    ), "sin recursos remotos: el proxy de GitHub no los sigue"
-    assert (
-        svg.count("<rect")
-        == sum(fila.count("1") for letra in "JEMG" for fila in LETRAS[letra]) + 1
-    ), "un rect por píxel encendido, más el panel"
-    filas = leer_campos()
+    assert "@import" not in svg and "https://" not in svg, (
+        "sin recursos remotos: el proxy de GitHub no los sigue"
+    )
+    encendidos = sum(fila.count("1") for letra in "JEMG" for fila in LETRAS[letra])
+    assert svg.count('class="px"') == encendidos, "un rect por píxel encendido"
+    filas = [fila for _, grupo in cajas for fila in grupo]
+    assert filas, "la tarjeta no tiene campos"
     exigir_vacia(
         [e for e, _ in filas if f">{e}</text>" not in svg],
         "etiquetas que no llegaron al SVG",
@@ -384,7 +479,8 @@ def probar() -> None:
     else:
         raise AssertionError("LETRAS['Z'] no debería existir")
     print(
-        f"ok — {len(svg)} bytes, {svg.count('<rect') - 1} píxeles, {len(filas)} campos"
+        f"ok — {len(svg)} bytes, {encendidos} píxeles, {len(filas)} campos,"
+        f" letra de {letra_en_movil(LETRA, ANCHO):.1f} px en un teléfono"
     )
 
 
@@ -398,6 +494,6 @@ if __name__ == "__main__":
         )
         print(f"escrito {CAPTURA} — vuelve a generar la tarjeta")
     else:
-        destino = Path(__file__).parent / "hero.svg"
+        destino = AQUI / "hero.svg"
         destino.write_text(construir(), encoding="utf-8")
         print(f"escrito {destino} ({destino.stat().st_size} bytes)")
