@@ -27,17 +27,4 @@ Si algo se puede medir, prefiero medirlo antes que suponerlo.
 - Primero lo más pequeño que sirva, y cada cambio con su prueba.
 - Código para quien lo lea dentro de seis meses.
 
-### La tarjeta de arriba
-
-Es un SVG sin scripts ni fuentes remotas. Lo dibuja [`assets/generar-hero.py`](./assets/generar-hero.py)
-con lo que dice `fastfetch`, pero de esa salida solo pasa una lista blanca de campos y en valores
-gruesos: ni nombres de equipo, ni rutas, ni fechas. Las pruebas miden que la letra se lea en un
-teléfono, que cumpla contraste AA y que no se cuele nada con forma de dato personal.
-
-```sh
-python3 assets/generar-hero.py --capturar   # lee fastfetch y guarda solo lo publicable
-python3 assets/generar-hero.py              # dibuja assets/hero.svg
-python3 assets/test_hero.py                 # las pruebas
-```
-
 <p align="center"><sub>progreso y disciplina</sub></p>
