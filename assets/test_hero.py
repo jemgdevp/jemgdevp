@@ -39,6 +39,12 @@ hero = cargar_generador()
 SISTEMA: dict[str, str] = json.loads(hero.CAPTURA.read_text(encoding="utf-8"))
 
 
+def textos(svg: str) -> list[str | None]:
+    """Lo que dice cada texto del SVG, ya abierto como XML: sin marcado ni escapes."""
+    raiz = ElementTree.fromstring(svg)
+    return [texto.text for texto in raiz.iter(f"{{{ESPACIO}}}text")]
+
+
 def letra_en_movil(letra: float, ancho: int) -> float:
     """Alto real de la letra cuando la tarjeta se encoge al ancho de un teléfono."""
     return letra * MOVIL / ancho
@@ -95,9 +101,10 @@ class ListaBlanca(unittest.TestCase):
                 },
             },
             {"type": "Disk", "result": {"mountFrom": "/dev/equipo-falso"}},
+            # fastfetch da el editor tal cual está en $EDITOR: puede venir con su ruta.
             {
                 "type": "Editor",
-                "result": {"name": "vim", "path": "/home/alguien/bin/vim"},
+                "result": {"name": "/usr/local/bin/vim", "path": "/home/alguien/x"},
             },
             {
                 "type": "Kernel",
@@ -121,6 +128,11 @@ class ListaBlanca(unittest.TestCase):
     def test_la_captura_versionada_solo_trae_lo_que_el_generador_escribe(self) -> None:
         self.assertTrue(SISTEMA, "la captura está vacía")
         self.assertEqual([e for e in SISTEMA if e not in hero.LINEAS], [])
+
+    def test_la_captura_versionada_esta_completa(self) -> None:
+        # El par: a una captura a medias le faltan etiquetas; a la versionada, ninguna.
+        self.assertEqual(hero.ausentes({"os": "x", "mem": "y"})[:2], ["kernel", "wm"])
+        self.assertEqual(hero.ausentes(SISTEMA), [])
 
     def test_la_captura_no_se_describe_a_si_misma(self) -> None:
         # Ya pasó: fastfetch toma por shell al proceso que lo lanza, o sea, al generador.
@@ -166,9 +178,12 @@ class Composicion(unittest.TestCase):
         ElementTree.fromstring(self.svg)
         # Ida y vuelta: sin escapar, el SVG no abre; escapado, el texto vuelve intacto.
         raro = hero.construir([("x", [("a", "<b> & c")])])
-        raiz = ElementTree.fromstring(raro)
-        textos = [texto.text for texto in raiz.iter(f"{{{ESPACIO}}}text")]
-        self.assertIn("<b> & c", textos)
+        self.assertIn("<b> & c", textos(raro))
+
+    def test_una_caja_sin_filas_no_se_dibuja(self) -> None:
+        svg = hero.construir([("vacia", []), ("llena", [("a", "b")])])
+        self.assertIn("llena", textos(svg))
+        self.assertNotIn("vacia", textos(svg))
 
     def test_la_letra_se_lee_en_un_telefono(self) -> None:
         # Control negativo: la geometría anterior (16 px a 900 de ancho) no se leía.

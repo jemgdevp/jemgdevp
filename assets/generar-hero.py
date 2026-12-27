@@ -98,7 +98,8 @@ LINEAS: dict[str, tuple[str, Callable[[Campos], str]]] = {
     ),
     "wm": ("WM", lambda r: f"{r['prettyName']} · {r['protocolName']}"),
     "shell": ("Title", lambda r: Path(r["userShell"]).name),
-    "editor": ("Editor", lambda r: str(r["name"])),
+    # fastfetch da el editor como esté en $EDITOR, a veces con su ruta: solo el nombre.
+    "editor": ("Editor", lambda r: Path(str(r["name"])).name),
     "pkgs": ("Packages", lambda r: f"~{round(r['all'], -2)} paquetes"),
     "cpu": ("CPU", lambda r: f"{r['cpu']} · {r['cores']['logical']} hilos"),
     "mem": ("Memory", lambda r: f"{round(r['total'] / 2**30)} GiB"),
@@ -167,17 +168,30 @@ def delatan(lineas: dict[str, str]) -> list[str]:
     ]
 
 
+def ausentes(lineas: dict[str, str]) -> list[str]:
+    """Etiquetas que fastfetch no dio (sin $EDITOR, por ejemplo, no hay editor)."""
+    return [etiqueta for etiqueta in LINEAS if etiqueta not in lineas]
+
+
 def capturar() -> dict[str, str]:
     """Corre fastfetch y devuelve las líneas publicables; el JSON crudo no se guarda."""
+    # `--config none`: la captura no depende de cómo tenga cada quien su fastfetch.
+    orden = ["fastfetch", "--config", "none", "--structure", ":".join(PERMITIDOS)]
     salida = subprocess.run(
-        ["fastfetch", "--structure", ":".join(PERMITIDOS), "--format", "json"],
+        [*orden, "--format", "json"],
         capture_output=True,
         text=True,
         check=True,
+        timeout=30,
     ).stdout
     lineas = resumir(recortar(json.loads(salida)))
-    if problemas := [*delatan(lineas), *fugas(json.dumps(lineas, ensure_ascii=False))]:
+    if problemas := [*delatan(lineas), *fugas("\n".join(lineas.values()))]:
         raise SystemExit(f"no se guarda la captura, delata al equipo: {problemas}")
+    if faltan := ausentes(lineas):
+        print(
+            f"aviso: fastfetch no dio {faltan}; la tarjeta sale sin ellas",
+            file=sys.stderr,
+        )
     return lineas
 
 
@@ -267,7 +281,8 @@ def caja(titulo: str, filas: Filas, y: int, retardo: float) -> tuple[str, int]:
 
 
 def construir(cajas: Cajas | None = None) -> str:
-    cajas = leer_cajas() if cajas is None else cajas
+    # Una caja sin filas (una captura sin hardware) no se dibuja: quedaría un marco vacío.
+    cajas = [caja for caja in (leer_cajas() if cajas is None else cajas) if caja[1]]
     y, retardo, cuerpos = CAJAS_Y, 0.5, []
     for titulo, filas in cajas:
         cuerpo, alto = caja(titulo, filas, y, retardo)
