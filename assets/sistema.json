@@ -1,0 +1,10 @@
+{
+  "os": "Omarchy · Arch Linux",
+  "kernel": "Linux 7.3 · x86_64",
+  "wm": "Hyprland · Wayland",
+  "shell": "bash",
+  "editor": "zed",
+  "pkgs": "~2000 paquetes",
+  "cpu": "AMD Ryzen 3 5300U · 8 hilos",
+  "mem": "29 GiB"
+}
