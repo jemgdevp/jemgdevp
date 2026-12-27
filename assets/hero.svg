@@ -2,8 +2,7 @@
      width="460" height="598" role="img"
      aria-labelledby="titulo descripcion">
   <title id="titulo">jemgdevp@github</title>
-  <desc id="descripcion">Tarjeta de terminal con la salida de fastfetch y el stack de
-    trabajo. hardware: cpu AMD Ryzen 3 5300U · 8 hilos, mem 29 GiB; software: os Omarchy · Arch Linux, kernel Linux 7.3 · x86_64, wm Hyprland · Wayland, shell bash, editor zed, pkgs ~2000 paquetes; stack: back Laravel · PHP · Pest, front React · Inertia · TypeScript, data PostgreSQL · Valkey, also Rust · Python · React Native.</desc>
+  <desc id="descripcion">Terminal con la salida de fastfetch y el stack de trabajo. hardware: cpu AMD Ryzen 3 5300U · 8 hilos, mem 29 GiB; software: os Omarchy · Arch Linux, kernel Linux 7.3 · x86_64, wm Hyprland · Wayland, shell bash, editor zed, pkgs ~2000 paquetes; stack: back Laravel · PHP · Pest, front React · Inertia · TypeScript, data PostgreSQL · Valkey, also Rust · Python · React Native.</desc>
   <style>
     text { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 15px; }
     /* Sin `opacity: 0` de base a propósito: un renderizador que ignore las

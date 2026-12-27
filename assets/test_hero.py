@@ -228,6 +228,12 @@ class Privacidad(unittest.TestCase):
         self.assertIn("assets/hero.svg", readme, "no es el README del perfil")
         self.assertEqual(hero.fugas(readme), [])
 
+    def test_el_alt_del_readme_dice_lo_mismo_que_la_tarjeta(self) -> None:
+        # El alt se copiaba a mano: con otra captura se quedaba contando la anterior.
+        readme = (GENERADOR.parent.parent / "README.md").read_text(encoding="utf-8")
+        alt = re.search(r'alt="([^"]*)"', readme)
+        self.assertEqual(alt and alt[1], hero.descripcion(hero.leer_cajas()))
+
     def test_la_captura_no_nombra_a_este_equipo(self) -> None:
         # El par: una línea con cada seña DEBE saltar; la captura real, no. El fallo
         # dice cuál por su número: la seña misma no se imprime.

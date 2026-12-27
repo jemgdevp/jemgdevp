@@ -1,6 +1,6 @@
 <p align="center">
   <img src="./assets/hero.svg" width="560"
-       alt="Terminal con la salida de fastfetch de jemgdevp. Hardware: AMD Ryzen 3 5300U de 8 hilos y 29 GiB. Software: Omarchy sobre Arch Linux, kernel Linux 7.3, Hyprland en Wayland, bash, zed y unos 2000 paquetes. Stack: Laravel, PHP y Pest; React, Inertia y TypeScript; PostgreSQL y Valkey; además Rust, Python y React Native." />
+       alt="Terminal con la salida de fastfetch y el stack de trabajo. hardware: cpu AMD Ryzen 3 5300U · 8 hilos, mem 29 GiB; software: os Omarchy · Arch Linux, kernel Linux 7.3 · x86_64, wm Hyprland · Wayland, shell bash, editor zed, pkgs ~2000 paquetes; stack: back Laravel · PHP · Pest, front React · Inertia · TypeScript, data PostgreSQL · Valkey, also Rust · Python · React Native." />
 </p>
 
 <h1 align="center">Hola, soy jemgdevp</h1>

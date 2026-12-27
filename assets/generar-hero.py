@@ -281,6 +281,15 @@ def caja(titulo: str, filas: Filas, y: int, retardo: float) -> tuple[str, int]:
     return "\n    ".join(partes), alto
 
 
+def descripcion(cajas: Cajas) -> str:
+    """La tarjeta en palabras, para quien no la ve: el <desc> y el alt del README."""
+    resumen = "; ".join(
+        f"{titulo}: " + ", ".join(f"{etiqueta} {valor}" for etiqueta, valor in filas)
+        for titulo, filas in cajas
+    )
+    return f"Terminal con la salida de fastfetch y el stack de trabajo. {resumen}."
+
+
 def construir(cajas: Cajas | None = None) -> str:
     # Una caja sin filas (una captura sin hardware) no se dibuja: quedaría un marco vacío.
     cajas = [caja for caja in (leer_cajas() if cajas is None else cajas) if caja[1]]
@@ -292,10 +301,6 @@ def construir(cajas: Cajas | None = None) -> str:
         retardo += 0.06 * len(filas)
     prompt_y = y + 10
     alto_total = prompt_y + 22
-    resumen = "; ".join(
-        f"{titulo}: " + ", ".join(f"{etiqueta} {valor}" for etiqueta, valor in filas)
-        for titulo, filas in cajas
-    )
     cuerpo = "\n    ".join(cuerpos)
     botones = "".join(
         f'<circle class="bt" cx="{24 + i * 16}" cy="21" r="5"/>' for i in range(3)
@@ -304,8 +309,7 @@ def construir(cajas: Cajas | None = None) -> str:
      width="{ANCHO}" height="{alto_total}" role="img"
      aria-labelledby="titulo descripcion">
   <title id="titulo">{CABECERA}</title>
-  <desc id="descripcion">Tarjeta de terminal con la salida de fastfetch y el stack de
-    trabajo. {escape(resumen)}.</desc>
+  <desc id="descripcion">{escape(descripcion(cajas))}</desc>
   <style>
     text {{ font-family: {MONO}; font-size: {LETRA}px; }}
     /* Sin `opacity: 0` de base a propósito: un renderizador que ignore las
