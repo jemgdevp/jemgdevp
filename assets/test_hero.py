@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Pruebas de generar-hero.py: lo que rompería la tarjeta en GitHub o delataría al equipo.
 
-Viven aparte para que el generador sea solo el generador. Cada comprobación
-lleva su control negativo: un caso inventado que DEBE fallar junto al real que
-DEBE pasar, porque una prueba que nunca se vio en rojo no demuestra nada.
+Viven aparte para que el generador sea solo el generador. Las que podrían pasar
+en vacío llevan su control negativo: un caso inventado que DEBE fallar junto al
+real que DEBE pasar, porque una prueba que nunca se vio en rojo no demuestra nada.
 
     python3 assets/test_hero.py
 """
@@ -44,6 +44,57 @@ def textos(svg: str) -> list[str | None]:
     """Lo que dice cada texto del SVG, ya abierto como XML: sin marcado ni escapes."""
     raiz = ElementTree.fromstring(svg)
     return [texto.text for texto in raiz.iter(f"{{{ESPACIO}}}text")]
+
+
+# Las únicas etiquetas que la tarjeta necesita; cualquier otra es sospechosa.
+ETIQUETAS = {
+    "svg",
+    "title",
+    "desc",
+    "style",
+    "rect",
+    "circle",
+    "line",
+    "text",
+    "tspan",
+    "g",
+}
+
+
+def marcado_descartable(raiz: ElementTree.Element) -> list[str]:
+    """Etiquetas y atributos que el saneador de GitHub quita o que esconden algo."""
+    hallazgos = []
+    for elemento in raiz.iter():
+        nombre = elemento.tag.removeprefix(f"{{{ESPACIO}}}")
+        if nombre not in ETIQUETAS:
+            hallazgos.append(f"etiqueta {nombre}")
+        for atributo, valor in elemento.attrib.items():
+            corto = atributo.rsplit("}", 1)[-1]
+            if corto in ("href", "opacity") or corto.startswith("on"):
+                hallazgos.append(f"atributo {corto} en {nombre}")
+            elif corto == "style" and "opacity" in valor:
+                hallazgos.append(f"opacidad en línea en {nombre}")
+    return hallazgos
+
+
+def estilo_descartable(raiz: ElementTree.Element) -> list[str]:
+    """Recursos remotos en el CSS y reglas que esconden algo fuera de una animación."""
+    estilo = "".join(hoja.text or "" for hoja in raiz.iter(f"{{{ESPACIO}}}style"))
+    estilo = re.sub(r"/\*.*?\*/", "", estilo, flags=re.DOTALL)
+    hallazgos = [
+        f"estilo con {resto}" for resto in ("url(", "@import") if resto in estilo
+    ]
+    # Un renderizador que ignore las animaciones CSS debe ver la tarjeta completa.
+    sin_animar = re.sub(r"@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}", "", estilo)
+    if re.search(r"opacity:\s*0(?![.\d])", sin_animar):
+        hallazgos.append("regla que esconde sin animación")
+    return hallazgos
+
+
+def descartable(svg: str) -> list[str]:
+    """Todo lo que haría que GitHub o un renderizador simple no mostrara la tarjeta."""
+    raiz = ElementTree.fromstring(svg)
+    return [*marcado_descartable(raiz), *estilo_descartable(raiz)]
 
 
 def letra_en_movil(letra: float, ancho: int) -> float:
@@ -193,11 +244,16 @@ class Composicion(unittest.TestCase):
         self.svg = hero.construir(self.cajas)
         self.filas = [fila for _, grupo in self.cajas for fila in grupo]
 
-    def test_es_xml_valido_aunque_un_valor_traiga_marcado(self) -> None:
+    def test_es_xml_valido_aunque_un_texto_traiga_marcado(self) -> None:
         ElementTree.fromstring(self.svg)
         # Ida y vuelta: sin escapar, el SVG no abre; escapado, el texto vuelve intacto.
-        raro = hero.construir([("x", [("a", "<b> & c")])])
-        self.assertIn("<b> & c", textos(raro))
+        raro = textos(hero.construir([("<t>", [("&e", "<b> & c")])]))
+        self.assertEqual([t for t in ("<t>", "&e", "<b> & c") if t not in raro], [])
+
+    def test_la_tarjeta_versionada_es_la_que_dibuja_el_generador(self) -> None:
+        # Capturar y no regenerar publicaría el SVG viejo con todo lo demás en verde.
+        en_disco = (GENERADOR.parent / "hero.svg").read_text(encoding="utf-8")
+        self.assertTrue(en_disco == self.svg, "hero.svg está desfasado: regenéralo")
 
     def test_una_caja_sin_filas_no_se_dibuja(self) -> None:
         svg = hero.construir([("vacia", []), ("llena", [("a", "b")])])
@@ -231,16 +287,27 @@ class Composicion(unittest.TestCase):
             hero.logo("Z")
 
     def test_github_no_tiene_nada_que_descartar(self) -> None:
-        self.assertNotIn("<script", self.svg)  # GitHub descarta los SVG con script
-        self.assertNotIn("@import", self.svg)
+        plantado = (
+            f'<svg xmlns="{ESPACIO}"><style>.a {{ opacity: 0; }} .b {{ fill: url(#x); }}'
+            '</style><script/><image href="http://ejemplo.xyz/a.png"/>'
+            '<g onclick="x()" opacity="0"/><g style="opacity:0"/></svg>'
+        )
+        esperado = [
+            "etiqueta script",
+            "etiqueta image",
+            "atributo href en image",
+            "atributo onclick en g",
+            "atributo opacity en g",
+            "opacidad en línea en g",
+            "estilo con url(",
+            "regla que esconde sin animación",
+        ]
+        self.assertEqual(descartable(plantado), esperado)
+        self.assertEqual(descartable(self.svg), [])
         self.assertNotIn("https://", self.svg)  # su proxy no sigue recursos remotos
 
-    def test_la_tarjeta_no_depende_de_la_animacion(self) -> None:
+    def test_la_animacion_se_puede_apagar(self) -> None:
         self.assertIn("prefers-reduced-motion", self.svg)
-        # Un renderizador que ignore las animaciones CSS debe ver la tarjeta completa.
-        for regla in (".px", ".linea"):
-            cuerpo = self.svg.split(regla + " {")[1].split("}")[0]
-            self.assertNotIn("opacity: 0", cuerpo, regla)
 
 
 class Contraste(unittest.TestCase):
