@@ -8,6 +8,7 @@ DEBE pasar, porque una prueba que nunca se vio en rojo no demuestra nada.
     python3 assets/test_hero.py
 """
 
+import getpass
 import importlib.util
 import json
 import re
@@ -141,19 +142,34 @@ class ListaBlanca(unittest.TestCase):
 
 
 class Privacidad(unittest.TestCase):
-    def test_cada_forma_privada_detecta_su_cebo(self) -> None:
+    def test_cada_forma_privada_detecta_sus_cebos(self) -> None:
         cebos = {
-            "correo": "escríbele a alguien@ejemplo.com",
-            "carpeta personal": "vive en /home/alguien/proyectos",
-            "dominio": "más en ejemplo.dev",
-            "dirección IP": "el servidor es 10.0.0.7",
+            "correo": ["escríbele a alguien@ejemplo.xyz"],
+            "carpeta personal": [
+                "vive en /home/alguien/proyectos",
+                "guardado en ~/notas",
+                "está en /root/x",
+            ],
+            "dominio": ["más en ejemplo.dev", "el equipo es caja.lan"],
+            "dirección IP": ["el servidor es 10.0.0.7"],
         }
         self.assertEqual(sorted(cebos), sorted(hero.FORMAS_PRIVADAS), "formas sin cebo")
-        self.assertEqual([f for f, cebo in cebos.items() if not hero.fugas(cebo)], [])
+        # Cada cebo salta por SU forma: un correo también tiene pinta de dominio.
+        sordos = [
+            cebo
+            for forma, lista in cebos.items()
+            for cebo in lista
+            if not any(h.startswith(f"{forma}:") for h in hero.fugas(cebo))
+        ]
+        self.assertEqual(sordos, [])
+
+    def test_un_nombre_de_archivo_no_es_una_fuga(self) -> None:
+        orden = "python3 assets/generar-hero.py dibuja assets/hero.svg con sistema.json"
+        self.assertEqual(hero.fugas(orden), [])
 
     def test_ni_la_tarjeta_ni_la_captura_llevan_datos_personales(self) -> None:
         self.assertEqual(hero.fugas(hero.construir()), [])
-        self.assertEqual(hero.fugas(json.dumps(SISTEMA, ensure_ascii=False)), [])
+        self.assertEqual(hero.fugas("\n".join(SISTEMA.values())), [])
 
     def test_el_readme_tampoco(self) -> None:
         # El README se escribe a mano: es donde más fácil vuelve a colarse un contacto.
@@ -162,9 +178,12 @@ class Privacidad(unittest.TestCase):
         self.assertEqual(hero.fugas(readme), [])
 
     def test_la_captura_no_nombra_a_este_equipo(self) -> None:
-        # El par: una línea que nombra al equipo DEBE saltar; la captura real, no.
-        cebo = {"cebo": f"corre en {socket.gethostname()}"}
-        self.assertEqual(hero.delatan(cebo), ["cebo"])
+        # El par: una línea con cada seña DEBE saltar; la captura real, no. El fallo
+        # dice cuál por su número: la seña misma no se imprime.
+        senas = (socket.gethostname(), getpass.getuser(), str(Path.home()))
+        for numero, sena in enumerate(senas):
+            with self.subTest(sena=numero):
+                self.assertEqual(hero.delatan({"cebo": f"corre en {sena}"}), ["cebo"])
         self.assertEqual(hero.delatan(SISTEMA), [])
 
 

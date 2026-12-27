@@ -137,9 +137,10 @@ def resumir(limpio: dict[str, Campos]) -> dict[str, str]:
 # Lo que una tarjeta pública no lleva, descrito por su forma y nunca por su valor:
 # este archivo también es público, y una lista de «mis datos» los publicaría.
 FORMAS_PRIVADAS: dict[str, str] = {
-    "correo": r"[\w.+-]+@[\w-]+\.[a-z]{2,}",
-    "carpeta personal": r"(?:/home/|/Users/|[A-Z]:\\Users\\)[\w.-]+",
-    "dominio": r"\b[a-z0-9-]+\.(?:dev|com|net|org|io|co|me|app)\b",
+    "correo": r"[\w.+-]+@[\w-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}",
+    "carpeta personal": r"(?:/home/|/Users/|~/|[A-Z]:\\Users\\)[\w.-]+|/root\b[\w./-]*",
+    # Cualquier nombre con punto y terminación de letras, salvo los archivos de aquí.
+    "dominio": r"\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?!(?:py|svg|json|md)\b)[a-z]{2,}\b",
     "dirección IP": r"\b(?:\d{1,3}\.){3}\d{1,3}\b",
 }
 ESPACIO_SVG = 'xmlns="http://www.w3.org/2000/svg"'
